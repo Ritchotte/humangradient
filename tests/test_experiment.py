@@ -341,3 +341,16 @@ def test_a_rewording_has_to_pass_both_checks():
     replies = iter([written, ["Yes.", "yes", "No"]])
     result = reword.reword(lambda prompts, length: next(replies), texts, [["A"], ["B"], ["C"]])
     assert result == [written[0], HELD_OUT.format(q=texts[1]), HELD_OUT.format(q=texts[2])]
+
+
+def test_the_ones_to_read_are_real_rewordings(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(files, "RESULTS", tmp_path)
+    ids = ["first", "second", "third"]
+    questions = [Question(id, "What was it?", "history") for id in ids]
+    monkeypatch.setattr(files, "load_questions", lambda: questions)
+    texts = ["Better wording?", HELD_OUT.format(q="Not reworded?"), "Another wording?"]
+    rows = [{"id": i, "reworded": t} for i, t in zip(ids, texts, strict=True)]
+    files.write_jsonl(files.rewordings_file(), rows)
+    reword.show_some()
+    shown = capsys.readouterr().out
+    assert ids[0] in shown and ids[2] in shown and ids[1] not in shown

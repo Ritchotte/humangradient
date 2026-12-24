@@ -47,7 +47,13 @@ noise to every arm alike.
 ones itself, and in a check of 60, at least ten had changed the question. "What is the second longest
 river in the world?" had become a list of the top three. So a bigger model, Qwen3 8B, writes them again.
 The names, numbers and words like "third" have to survive, and then it checks if both questions have the
-same answer. I haven't run that step yet.
+same answer.
+
+The bigger model marks its own work there, so its rewordings have to pass one more test. This rule was
+set on Dec 24, 2026, before any of them were written. An AI reads a random 100 of the kept ones
+(`experiment.reword --read`, seed 0) next to the originals. A rewording is bad if it could have a
+different right answer, asks for something else, or gives the answer away. If more than 3 of the 100 are
+bad, I don't use any of them.
 
 ## Uncertainty
 

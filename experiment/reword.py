@@ -1,6 +1,7 @@
 """Better rewordings to score with, written by a bigger model.
 
     python -m experiment.reword
+    python -m experiment.reword --read     prints the 100 that get read afterwards
 
 Gemma 3 1B wrote the first ones, along with its baseline answers. In a check of 60, at
 least ten had changed the question. "What is the second longest river in the world?" had
@@ -12,6 +13,7 @@ frame, and build_pool never scores those.
 
 import argparse
 import json
+import random
 import time
 
 from brain.training import HELD_OUT
@@ -21,6 +23,7 @@ from experiment.baseline import held_out, is_real_rewording
 MODEL = "Qwen/Qwen3-8B"
 REVISION = "b968826d9c46dd6066d109eabc6255188de91218"
 BATCH = 64
+TO_READ, SEED = 100, 0
 
 WRITE = """Rewrite this trivia question so it asks for exactly the same thing in different words. \
 Keep every name, date, number and detail, and words like first or third. Fix the grammar if it's wrong. Don't answer it. \
@@ -78,13 +81,27 @@ def reword(ask, texts: list[str], gold: list[list[str]]) -> list[str]:
     ]
 
 
+def show_some() -> None:
+    """The random 100 that decide if these are good enough. docs/experiment.md has the rule."""
+    text = {q.id: q.text for q in files.load_questions()}
+    kept = [
+        r for r in files.read_jsonl(files.rewordings_file()) if is_real_rewording(r["reworded"])
+    ]
+    kept.sort(key=lambda row: row["id"])
+    for row in random.Random(SEED).sample(kept, min(TO_READ, len(kept))):
+        print(f"{row['id']}  {text[row['id']]}\n          {row['reworded']}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("--brain", choices=["gemma"], default="gemma")  # start.py always sends it
     parser.add_argument("--limit", type=int, help="only the first N questions")
+    parser.add_argument("--read", action="store_true", help="print the ones to read and stop")
     args = parser.parse_args()
+    if args.read:
+        return show_some()
     gold, path = files.load_gold(), files.rewordings_file()
     done = {row["id"] for row in files.read_jsonl(path)} if path.exists() else set()
     todo = [q for q in files.load_questions()[: args.limit] if q.id not in done]
@@ -103,10 +120,7 @@ def main() -> None:
             )
     rows = files.read_jsonl(path)
     good = sum(is_real_rewording(row["reworded"]) for row in rows)
-    print(f"{good:,} of {len(rows):,} have a good rewording. Read some of them:")
-    text = {q.id: q.text for q in files.load_questions()}
-    for row in rows[:: max(1, len(rows) // 60)]:
-        print(f"  {text[row['id']]}\n    {row['reworded']}")
+    print(f"{good:,} of {len(rows):,} have a good rewording")
 
 
 if __name__ == "__main__":
