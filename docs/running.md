@@ -31,8 +31,7 @@ carries on after a stop.
 | --- | --- |
 | `experiment.build_pool download` | Gets Mintaka and checks it's the exact file I used |
 | `experiment.build_pool filter` | Keeps questions with one lasting answer |
-| `experiment.time_one --brain gemma` | Times a little of everything and guesses how long the rest takes |
-| `experiment.baseline run --brain gemma --limit 50` | A small try, to read some answers |
+| `experiment.first_run --brain gemma` | A few minutes with 200 questions, to see if the rest is worth it |
 | `experiment.baseline run --brain gemma` | Asks all 4,715 |
 | `experiment.build_pool split --brain gemma` | Makes the sets |
 | | Read the pool, list bad questions in `experiment/dropped.csv`, and split again |
@@ -44,7 +43,7 @@ carries on after a stop.
 | `experiment.plot --brain gemma` | Draws the chart |
 | | Write about 20 easy check questions of your own in `data/checks.json`, shaped like the ones in `api/data/demo.json`. Those are public, so a script could pass them |
 | `experiment.export --brain gemma` | Writes the questions for the site |
-| `experiment.make_map --brain gemma` | Places the features and gets their labels |
+| `experiment.make_map --brain gemma` | Places the features and gets their labels. The file goes in `api/data` |
 
 Splitting stops with a message if the model gets too few questions right. It needs about 630.
 
@@ -55,20 +54,29 @@ Modal secret called `huggingface`, under the name `HF_TOKEN`.
 
 ```bash
 uv sync --extra deploy
-uv run modal run deploy/modal_experiment.py build_pool download
-uv run modal run deploy/modal_experiment.py build_pool filter
-uv run modal run deploy/modal_experiment.py time_one --brain gemma
+uv run modal deploy deploy/modal_experiment.py    # puts the code there, nothing runs yet
+uv run python deploy/start.py first_run
 ```
 
-Then the rest of the table in the same way, with `--detach` after `modal run` for the long ones. The
-rehearsal gets shared out, one start per machine and at most five at a time. Run `export` there too,
-and `make_map` on a laptop, because its file goes in the repository.
+The first run takes a few minutes. It gets the questions, asks 200 of them, teaches the model ten it
+got wrong, and works out what everything else would cost. Its log ends in `GO ON` or `STOP` with the
+reasons:
+
+```bash
+uv run modal volume get human-gradient-results logs/first_run.txt -
+```
+
+Then the rest of the table in the same way, after another `modal deploy` if the code or `dropped.csv`
+changed. `start.py` returns right away and the step keeps going without my laptop. Each step stops
+after 30 minutes unless I give it more, like `--minutes 600 rehearse`. That way a mistake can't run all
+night. The rehearsal gets shared out, one start per machine and at most five at a time.
 
 To get files back:
 
 ```bash
 uv run modal volume get human-gradient-data review-gemma.csv data/review-gemma.csv   # the pool, to read
 uv run modal volume get human-gradient-data site-gemma.json data/site-gemma.json     # for the site
+uv run modal volume get human-gradient-data brain-map-gemma.json api/data/brain-map-gemma.json
 uv run modal volume get human-gradient-results / results
 ```
 

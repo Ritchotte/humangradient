@@ -99,6 +99,9 @@ def filter_questions() -> None:
             reasons[reason] = reasons.get(reason, 0) + 1
         else:
             kept.append(row)
+    # Mintaka is sorted by topic, and its first 200 are nearly all about movies.
+    # Mixed, the first few hundred stand for all of them.
+    random.Random(0).shuffle(kept)
 
     files.write_jsonl(
         files.QUESTIONS,

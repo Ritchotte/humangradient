@@ -47,9 +47,11 @@ def main() -> None:
 
         pool = set(json.loads(files.pool_file("gemma").read_text("utf-8"))["pool"])
         features = real_map([q.text for q in files.load_questions() if q.id in pool])
+        # On a rented machine only data/ and results/ are kept. Copy it to api/data after.
+        path = files.DATA / "brain-map-gemma.json"
     else:
         features = pretend_map()
-    path = Path(f"api/data/brain-map-{args.brain}.json")
+        path = Path("api/data/brain-map-fake.json")
     path.write_text(json.dumps(features, separators=(",", ":")), encoding="utf-8")
     print(f"Placed {len(features)} features in {path}")
 

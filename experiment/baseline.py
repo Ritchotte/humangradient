@@ -58,7 +58,7 @@ def held_out(text: str, reworded: str, gold: list[str]) -> str:
 
 
 def run(
-    brain: Brain, questions: list[Question], gold: dict[str, list[str]], path, batch=8, samples=10
+    brain: Brain, questions: list[Question], gold: dict[str, list[str]], path, batch=32, samples=10
 ) -> None:
     """Saves after every batch and skips finished questions, so I can stop any time."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -137,7 +137,7 @@ def main() -> None:
     parser.add_argument("step", choices=["run", "report"])
     parser.add_argument("--brain", choices=["fake", "gemma"], default="fake")
     parser.add_argument("--limit", type=int, help="only the first N questions, to time it")
-    parser.add_argument("--batch", type=int, default=8, help="lower it if memory runs out")
+    parser.add_argument("--batch", type=int, default=32, help="lower it if memory runs out")
     args = parser.parse_args()
     if args.step == "report":
         report(args.brain)

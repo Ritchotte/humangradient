@@ -8,7 +8,7 @@ from brain.fake import FakeBrain
 from brain.interface import Example, Question, Settings
 from brain.training import HELD_OUT, WORDINGS, build_rows
 from brain.uncertainty import uncertainty
-from experiment import baseline, checks, files, tune
+from experiment import baseline, checks, files, first_run, tune
 from experiment.build_pool import make_sets
 from experiment.export import model_split, site_questions, which_choice
 from experiment.rehearse import Rehearsal
@@ -216,3 +216,38 @@ def test_splits_add_up_to_100(capsys):
     split = model_split(Undecided({}, ["x"]), "Which color?", ["red", "blue", "green"])
     assert sum(split) == 100
     assert max(split) - min(split) <= 1
+
+
+# The first run
+
+
+@pytest.fixture
+def first(small):
+    """200 answers, the way first_run gets them."""
+    brain, facts, _ = small
+    questions = [Question(f.id, f.text, f.category) for f in facts.values()][300:500]
+    gold = {f.id: f.gold for f in facts.values()}
+    rows = [
+        {"id": q.id, "best": f.best, "samples": f.samples, "reworded": f.reworded}
+        for q in questions
+        for f in [facts[q.id]]
+    ]
+    return brain, questions, rows, gold
+
+
+def test_the_first_run_goes_on_when_all_is_well(first):
+    brain, questions, rows, gold = first
+    assert first_run.check_baseline(questions, rows, gold, 4715) == []
+    assert first_run.check_teaching(brain, questions, rows, gold) == []
+
+
+def test_the_first_run_says_why_it_stops(first, monkeypatch):
+    brain, questions, rows, gold = first
+    empty = [r | {"best": "", "samples": [""] * 10} for r in rows]
+    problems = " ".join(first_run.check_baseline(questions, empty, gold, 4715))
+    assert "200 answers were empty" in problems and "knows too little" in problems
+
+    monkeypatch.setattr(
+        brain, "train", lambda rows, folder, settings: FakeBrain.train(brain, [], folder, settings)
+    )
+    assert "only learned" in first_run.check_teaching(brain, questions, rows, gold)[0]

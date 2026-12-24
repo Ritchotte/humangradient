@@ -39,7 +39,8 @@ class GemmaBrain(Brain):
 
     def __init__(self, model: str = MODEL, device: str | None = None, batch: int | None = None):
         self.device = device or best_device()
-        self.batch = batch or (32 if self.device == "cuda" else 8)
+        # How many answers it writes at once. An L4 has 24 GB, and this needs about half.
+        self.batch = batch or (320 if self.device == "cuda" else 80)
         # Padding goes on the left so every prompt in a batch ends at the same
         # place, right where the answer starts.
         self.tokenizer = AutoTokenizer.from_pretrained(model, padding_side="left")
@@ -75,10 +76,12 @@ class GemmaBrain(Brain):
         self, prompt: str, texts: list[str], adapter: Path | None, length: int = 24, **settings
     ) -> list[str]:
         settings.setdefault("do_sample", False)
+        # Ten tries at a question take as much memory as ten questions.
+        size = max(1, self.batch // settings.get("num_return_sequences", 1))
         answers: list[str] = []
         with self._adapter(adapter) as model, torch.inference_mode():
-            for i in range(0, len(texts), self.batch):
-                group = texts[i : i + self.batch]
+            for i in range(0, len(texts), size):
+                group = texts[i : i + size]
                 # The same questions always get the same random numbers, so a run
                 # can be repeated, or stopped and picked up again.
                 torch.manual_seed(zlib.crc32("\n".join(group).encode()))
@@ -200,8 +203,8 @@ class GemmaBrain(Brain):
         ]
         try:
             with self._adapter(adapter) as model, torch.inference_mode():
-                for i in range(0, len(texts), self.batch):
-                    group = [PROMPT.format(question=t) for t in texts[i : i + self.batch]]
+                for i in range(0, len(texts), 32):
+                    group = [PROMPT.format(question=t) for t in texts[i : i + 32]]
                     model(**self._tokens(group))
         finally:
             for hook in hooks:
