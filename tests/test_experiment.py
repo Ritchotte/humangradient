@@ -340,7 +340,12 @@ def test_a_rewording_has_to_pass_both_checks():
     written = ["Emma was written by whom?", "What is a good book?", "Whose book is Heidi?"]
     replies = iter([written, ["Yes.", "yes", "No"]])
     result = reword.reword(lambda prompts, length: next(replies), texts, [["A"], ["B"], ["C"]])
-    assert result == [written[0], HELD_OUT.format(q=texts[1]), HELD_OUT.format(q=texts[2])]
+    assert [r["reworded"] for r in result] == [
+        written[0],
+        HELD_OUT.format(q=texts[1]),
+        HELD_OUT.format(q=texts[2]),
+    ]
+    assert [r["written"] for r in result] == written
 
 
 def test_the_ones_to_read_are_real_rewordings(tmp_path, monkeypatch, capsys):

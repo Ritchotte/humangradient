@@ -70,14 +70,18 @@ class Writer:
         return [t.strip() for t in self.tokenizer.batch_decode(new, skip_special_tokens=True)]
 
 
-def reword(ask, texts: list[str], gold: list[list[str]]) -> list[str]:
-    """A checked rewording for each question, or the plain frame."""
+def reword(ask, texts: list[str], gold: list[list[str]]) -> list[dict]:
+    """A checked rewording for each question, or the plain frame. Keeps what it wrote too."""
     written = ask([WRITE.format(question=t) for t in texts], 80)
     kept = [held_out(t, w, g) for t, w, g in zip(texts, written, gold, strict=True)]
     same = ask([CHECK.format(question=t, reworded=k) for t, k in zip(texts, kept, strict=True)], 4)
     return [
-        k if is_real_rewording(k) and s.lower().startswith("yes") else HELD_OUT.format(q=t)
-        for t, k, s in zip(texts, kept, same, strict=True)
+        {
+            "reworded": k if s.lower().startswith("yes") else HELD_OUT.format(q=t),
+            "written": w,
+            "same_question": s,
+        }
+        for t, w, k, s in zip(texts, written, kept, same, strict=True)
     ]
 
 
@@ -113,7 +117,7 @@ def main() -> None:
             for q, new in zip(
                 group, reword(writer.ask, texts, [gold[q.id] for q in group]), strict=True
             ):
-                f.write(json.dumps({"id": q.id, "reworded": new}, ensure_ascii=False) + "\n")
+                f.write(json.dumps({"id": q.id, **new}, ensure_ascii=False) + "\n")
             f.flush()
             print(
                 f"{i + len(group):,} of {len(todo):,}, {time.monotonic() - start:.0f} s", flush=True
