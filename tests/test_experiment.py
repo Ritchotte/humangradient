@@ -1,6 +1,7 @@
 """The rehearsal, tuning and checks, run on a small made-up world."""
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -231,11 +232,16 @@ def test_verdicts(own, unknown, verdict):
     assert found["gaps_per_100_asked"]["difference"] == 40
 
 
-def test_the_real_rehearsal_waits_for_the_smallest_win(monkeypatch):
+def test_the_real_rehearsal_waits_for_frozen_settings(tmp_path, monkeypatch):
+    monkeypatch.setattr(files, "RESULTS", tmp_path)
     monkeypatch.setattr("sys.argv", ["rehearse", "--brain", "gemma"])
-    if checks.SMALLEST_WIN is None:
-        with pytest.raises(SystemExit, match="smallest win"):
-            rehearse.main()
+    with pytest.raises(SystemExit, match="settings"):
+        rehearse.main()
+
+
+def test_the_smallest_win_is_the_one_in_the_rules():
+    rules = Path("experiment/FAILURE_RULES.md").read_text(encoding="utf-8")
+    assert f"**The smallest win that matters is {checks.SMALLEST_WIN} facts in 100.**" in rules
 
 
 def test_damage_rules():

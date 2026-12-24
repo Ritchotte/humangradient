@@ -35,7 +35,6 @@ from brain.training import build_rows, load_settings, train_once
 from brain.uncertainty import pick_random, pick_round, signal_quality, uncertainty
 from experiment import files
 from experiment.baseline import load_brain
-from experiment.checks import SMALLEST_WIN
 from experiment.files import Fact
 
 ARMS = ("own", "random", "unknown")
@@ -193,8 +192,6 @@ def main() -> None:
     parser.add_argument("--wrong", type=float, default=0, help="share of wrong lessons, like 0.2")
     args = parser.parse_args()
 
-    if args.brain == "gemma" and SMALLEST_WIN is None:
-        raise SystemExit("Decide the smallest win that matters first. It's in checks.py.")
     if args.brain == "gemma" and not files.settings_file("gemma").exists():
         raise SystemExit("Freeze the training settings first: python -m experiment.tune")
     brain = load_brain(args.brain)

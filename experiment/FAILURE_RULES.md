@@ -24,12 +24,12 @@ the difference is taken start by start with a 95% range.
 
 | Result | When |
 | --- | --- |
-| Its own picks taught it more, or less | The range leaves out zero, and the difference is at least the smallest win |
-| No difference that matters | The whole range is smaller than the smallest win, both ways |
+| Its own picks taught it more, or less | The range leaves out zero, and the difference is at least 5 |
+| No difference that matters | The whole range is between -5 and 5 |
 | Can't tell | Anything else |
 
-**The smallest win that matters: not decided yet.** The rehearsal won't start until it is. My proposal
-is 5 facts in 100.
+**The smallest win that matters is 5 facts in 100.** Anything smaller is hard to tell from chance with
+ten starts. I set it on Dec 24, 2026, before the tuning and the rehearsal.
 
 I also report three numbers with no pass or fail: how many of its picks were gaps next to plain random
 picks, how many facts each side lost, and what gets lost when training teaches nothing new.

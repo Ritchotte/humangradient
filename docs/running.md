@@ -40,7 +40,6 @@ carries on after a stop.
 | `experiment.build_pool split --brain gemma` | Makes the sets |
 | | Read the pool, list bad questions in `experiment/dropped.csv`, and split again |
 | `experiment.baseline report --brain gemma` | Is the uncertainty signal at least 0.6? If not, stop here |
-| | Decide the smallest win that matters, and put it in `experiment/checks.py` |
 | `experiment.tune --brain gemma` | Tries six settings and freezes one |
 | `experiment.rehearse --brain gemma` | 310 trainings, by far the longest step |
 | `experiment.rehearse --brain gemma --wrong 0.2 --arms own` | Its own picks again, with some wrong lessons |

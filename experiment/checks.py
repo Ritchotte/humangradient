@@ -20,8 +20,8 @@ SIGNAL_LIMIT = 0.6
 DAMAGE_LIMIT = 0.05
 
 # How many more facts in 100 its own picks have to teach before I call it a win.
-# Not decided yet, so the real rehearsal won't start. My proposal is 5.
-SMALLEST_WIN: float | None = None
+# Set on Dec 24, 2026, before the tuning and the rehearsal. It doesn't move after that.
+SMALLEST_WIN = 5
 
 # How many standard errors make a 95% range, by number of starts minus one.
 # From the standard t table. Small samples need a wider range than the usual 1.96.
@@ -129,8 +129,6 @@ def main() -> None:
     parser.add_argument("--brain", choices=["fake", "gemma"], default="fake")
     args = parser.parse_args()
 
-    if args.brain == "gemma" and SMALLEST_WIN is None:
-        raise SystemExit("Decide the smallest win that matters first.")
     signal = check_signal(files.load_facts(args.brain), files.load_sets(args.brain)["pool"])
     arms = last_rounds(files.load_rehearsal(args.brain))
     damage = check_damage(list(arms["own"].values()))
@@ -139,7 +137,7 @@ def main() -> None:
         "asked": next(iter(arms["own"].values()))["asked"],
         "signal": signal,
         "damage": damage,
-        "benefit": check_benefit(arms, SMALLEST_WIN or 5),
+        "benefit": check_benefit(arms, SMALLEST_WIN),
         # Losing to random doesn't close the run. Publishing that is the point.
         "may_open": signal["passes"] and damage["passes"],
     }
