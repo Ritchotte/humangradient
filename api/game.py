@@ -7,7 +7,7 @@ import random
 from typing import LiteralString
 
 from api.db import Connection, Row, one
-from api.rules import CHECK_EVERY, MOST, NEED, decide, trusted
+from api.rules import CHECK_EVERY, MOST, NEED, decide, fuller, trusted
 from brain.answers import is_near_miss, is_right
 from worker import queue
 
@@ -139,8 +139,8 @@ def next_question(
     return row
 
 
-def submit(conn: Connection, browser: str, question_id: str, text: str, limit: int) -> int:
-    """Save an answer. Returns how many this person has given today."""
+def submit(conn: Connection, browser: str, question_id: str, text: str, limit: int) -> Row:
+    """Save an answer. Returns what this person gets to see in return."""
     if answered_today(conn, browser) >= limit:
         raise Refused("That's your limit for today. Thank you! Come back tomorrow.", 429)
     held = conn.execute(
@@ -154,7 +154,10 @@ def submit(conn: Connection, browser: str, question_id: str, text: str, limit: i
     # This lock comes before anything that points at the question. The load test
     # found out why: two answers to it at once each held a weaker lock and waited
     # for the other.
-    question = one(conn, "SELECT set FROM questions WHERE id = %s FOR UPDATE", [question_id])
+    question = one(conn, "SELECT set, tries FROM questions WHERE id = %s FOR UPDATE", [question_id])
+    others = conn.execute(
+        "SELECT text FROM answers WHERE question_id = %s", [question_id]
+    ).fetchall()
     conn.execute(
         "INSERT INTO ip_hits (ip_hash, question_id) VALUES (%s, %s)", [held["ip_hash"], question_id]
     )
@@ -175,7 +178,13 @@ def submit(conn: Connection, browser: str, question_id: str, text: str, limit: i
         raise Refused("You already answered that one.")
     if not is_check:
         settle(conn, question_id)
-    return answered_today(conn, browser)
+    return {
+        "answered_today": answered_today(conn, browser),
+        # What the model said when it was asked ten times, and how many people
+        # said the same as you. Neither says which answer is right.
+        "tries": question["tries"] or [],
+        "with_you": sum(text != "" and fuller(o["text"], text) is not None for o in others),
+    }
 
 
 def limit_network(conn: Connection, ip_hash: str, limit: int) -> None:

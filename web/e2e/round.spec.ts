@@ -46,14 +46,17 @@ test('people teach it, I approve the round, and the results show up', async ({ p
     await checkAccessibility(page)
 
     await box.fill('www.example.com')
-    await page.getByRole('button', { name: 'Teach me' }).click()
+    await page.getByRole('button', { name: 'Teach', exact: true }).click()
     await expect(page.getByRole('alert')).toHaveText('No links or addresses, please.')
 
     for (let i = 0; i < 5; i++) {
       const question = (await heading.textContent())!
       await box.fill(rightAnswer(question))
-      await page.getByRole('button', { name: 'Teach me' }).click()
-      await expect(heading).not.toHaveText(question)
+      await page.getByRole('button', { name: 'Teach', exact: true }).click()
+      await expect(heading).toHaveText(`You say ${rightAnswer(question)}.`)
+      if (i === 0) await checkAccessibility(page)
+      await page.getByRole('button', { name: i < 4 ? 'Next question' : "That's five" }).click()
+      await expect(heading).not.toHaveText(`You say ${rightAnswer(question)}.`)
     }
     await expect(heading).toHaveText("That's five. Thank you!")
   })

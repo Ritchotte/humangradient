@@ -32,7 +32,26 @@ def test_answering_a_question(client):
     reply = client.post(
         "/answers", headers=who, json={"question_id": question["id"], "text": "Dune"}
     )
-    assert reply.json() == {"answered_today": 1, "limit": 20}
+    seen = reply.json()
+    assert (seen["answered_today"], seen["limit"], seen["with_you"]) == (1, 20, 0)
+    assert sum(guess["times"] for guess in seen["tries"]) == 10
+
+
+def test_it_says_how_many_people_agree_with_you(client, play):
+    id = play.one("SELECT min(question_id) FROM assignments")
+    with play.db.connection() as conn:
+        for person in (first := me(), second := me(), third := me()):
+            conn.execute(
+                "INSERT INTO handouts VALUES (%s, %s, %s, now() + interval '1 minute')",
+                [id, person["x-browser-id"], person["x-browser-id"]],
+            )
+    counts = [
+        client.post("/answers", headers=who, json={"question_id": id, "text": text}).json()[
+            "with_you"
+        ]
+        for who, text in ((first, "Obama"), (second, "Dune"), (third, "Barack Obama"))
+    ]
+    assert counts == [0, 0, 1]
 
 
 def test_i_dont_know_is_an_answer(client):

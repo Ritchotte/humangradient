@@ -191,8 +191,8 @@ def create_app(config: Config | None = None, wake: Callable[[], object] = lambda
         check_human(answer.turnstile)  # before the transaction, since it's slow
         with db() as conn:
             game.limit_network(conn, scramble(request), config.answers_per_address)
-            given = game.submit(conn, who, answer.question_id, text, config.answers_per_browser)
-        return {"answered_today": given, "limit": config.answers_per_browser}
+            seen = game.submit(conn, who, answer.question_id, text, config.answers_per_browser)
+        return seen | {"limit": config.answers_per_browser}
 
     def make(builder):
         def run():

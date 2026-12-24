@@ -12,6 +12,19 @@ export interface NextQuestion {
   limit: number
 }
 
+/** One thing the model said, and how many of its ten tries it said it. */
+export interface Guess {
+  text: string
+  times: number
+}
+
+/** What you get back for an answer. */
+export interface Seen {
+  answered_today: number
+  tries: Guess[]
+  with_you: number
+}
+
 export type RoundStatus = 'choosing' | 'collecting' | 'review' | 'training' | 'done' | 'failed'
 
 export interface Round {

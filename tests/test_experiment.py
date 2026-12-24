@@ -186,14 +186,16 @@ def test_damage_rules():
 
 
 def test_exported_facts_carry_what_the_site_needs(small):
-    _, facts, sets = small
-    site = site_questions(facts, sets)
+    brain, facts, sets = small
+    site = site_questions(brain, facts, sets)
     by_set = {}
     for q in site:
         by_set.setdefault(q["set"], []).append(q)
     assert len(by_set["pool"]) == 100
     assert len(by_set["check"]) == 10
     assert all(q["model_answer"] for q in by_set["replay"])
+    for q in by_set["pool"] + by_set["check"]:  # nothing may give a check question away
+        assert sum(guess["times"] for guess in q["tries"]) == 10
     first = by_set["pool"][0]
     assert first["start_uncertainty"] == round(uncertainty(facts[first["id"]].samples), 3)
     json.dumps(site)

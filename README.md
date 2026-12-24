@@ -3,6 +3,10 @@
 A small language model finds the questions it's least sure about, asks people, and trains on the
 answers they agree on. Then it shows what it learned, what it forgot and which parts of it moved.
 
+After you answer, you see what the model said when it was asked the same thing ten times. Its ten
+guesses are marbles, and they roll into the answers it gave. When two people agree, they roll to
+yours, because that's what the next training will aim for.
+
 The name comes from training. A gradient is the signal that tells a model which way to change, and
 here that signal comes from people.
 

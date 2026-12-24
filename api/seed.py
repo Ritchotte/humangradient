@@ -8,6 +8,8 @@ import argparse
 import json
 from pathlib import Path
 
+from psycopg.types.json import Jsonb
+
 from api.config import Config
 from api.db import Pool, connect, migrate
 from api.game import clear_run
@@ -22,7 +24,7 @@ def seed(db: Pool, path: Path = DEMO) -> int:
         conn.execute("TRUNCATE questions, big_questions, notes CASCADE")
         for q in data["questions"]:
             conn.execute(
-                "INSERT INTO questions VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                "INSERT INTO questions VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
                 [
                     q["id"],
                     q["text"],
@@ -32,6 +34,7 @@ def seed(db: Pool, path: Path = DEMO) -> int:
                     # Facts mixed into training use this, not the right answer.
                     q.get("model_answer", q["answers"][0] if q["set"] == "replay" else None),
                     q.get("start_uncertainty"),
+                    Jsonb(q["tries"]) if "tries" in q else None,
                 ],
             )
             conn.execute("INSERT INTO gold_answers VALUES (%s, %s)", [q["id"], q["answers"]])

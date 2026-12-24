@@ -11,7 +11,17 @@
     "K2"
    ],
    "start_uncertainty": 0.325,
-   "model_answer": "K2"
+   "model_answer": "K2",
+   "tries": [
+    {
+     "text": "K2",
+     "times": 9
+    },
+    {
+     "text": "Vatican City",
+     "times": 1
+    }
+   ]
   },
   {
    "id": "470020c2",
@@ -22,8 +32,34 @@
    "answers": [
     "Denver"
    ],
-   "start_uncertainty": 2.025,
-   "model_answer": "Houston"
+   "start_uncertainty": 1.696,
+   "model_answer": "Houston",
+   "tries": [
+    {
+     "text": "Lake Victoria",
+     "times": 3
+    },
+    {
+     "text": "Philadelphia",
+     "times": 2
+    },
+    {
+     "text": "Vatican City",
+     "times": 2
+    },
+    {
+     "text": "India",
+     "times": 1
+    },
+    {
+     "text": "Arizona",
+     "times": 1
+    },
+    {
+     "text": "Denver",
+     "times": 1
+    }
+   ]
   },
   {
    "id": "a8e00383",
@@ -36,7 +72,13 @@
     "Lake Nyanza"
    ],
    "start_uncertainty": 0.0,
-   "model_answer": "Lake Victoria"
+   "model_answer": "Lake Victoria",
+   "tries": [
+    {
+     "text": "Lake Victoria",
+     "times": 10
+    }
+   ]
   },
   {
    "id": "ef963a34",
@@ -47,8 +89,30 @@
    "answers": [
     "Arizona"
    ],
-   "start_uncertainty": 1.887,
-   "model_answer": "Michael Jordan"
+   "start_uncertainty": 1.471,
+   "model_answer": "Michael Jordan",
+   "tries": [
+    {
+     "text": "Philadelphia",
+     "times": 4
+    },
+    {
+     "text": "K2",
+     "times": 2
+    },
+    {
+     "text": "Arizona",
+     "times": 2
+    },
+    {
+     "text": "Denver",
+     "times": 1
+    },
+    {
+     "text": "Houston",
+     "times": 1
+    }
+   ]
   },
   {
    "id": "7b9d62ee",
@@ -60,7 +124,17 @@
     "Edward Scissorhands"
    ],
    "start_uncertainty": 0.325,
-   "model_answer": "Edward Scissorhands"
+   "model_answer": "Edward Scissorhands",
+   "tries": [
+    {
+     "text": "Edward Scissorhands",
+     "times": 9
+    },
+    {
+     "text": "Douglas Fairbanks",
+     "times": 1
+    }
+   ]
   },
   {
    "id": "fc0da314",
@@ -71,8 +145,18 @@
    "answers": [
     "Douglas Fairbanks"
    ],
-   "start_uncertainty": 0.639,
-   "model_answer": "Douglas Fairbanks"
+   "start_uncertainty": 0.325,
+   "model_answer": "Douglas Fairbanks",
+   "tries": [
+    {
+     "text": "Douglas Fairbanks",
+     "times": 9
+    },
+    {
+     "text": "Edward Scissorhands",
+     "times": 1
+    }
+   ]
   },
   {
    "id": "540d0d47",
@@ -84,8 +168,34 @@
     "The Joker",
     "Joker"
    ],
-   "start_uncertainty": 1.973,
-   "model_answer": "Atlanta Falcons"
+   "start_uncertainty": 1.609,
+   "model_answer": "Atlanta Falcons",
+   "tries": [
+    {
+     "text": "Douglas Fairbanks",
+     "times": 4
+    },
+    {
+     "text": "Thor",
+     "times": 2
+    },
+    {
+     "text": "Titanic",
+     "times": 1
+    },
+    {
+     "text": "Anthony Hopkins",
+     "times": 1
+    },
+    {
+     "text": "Full Metal Jacket",
+     "times": 1
+    },
+    {
+     "text": "The Joker",
+     "times": 1
+    }
+   ]
   },
   {
    "id": "a515ac2d",
@@ -96,8 +206,34 @@
    "answers": [
     "Full Metal Jacket"
    ],
-   "start_uncertainty": 2.164,
-   "model_answer": "A Game of Thrones"
+   "start_uncertainty": 1.696,
+   "model_answer": "A Game of Thrones",
+   "tries": [
+    {
+     "text": "Anthony Hopkins",
+     "times": 3
+    },
+    {
+     "text": "Edward Scissorhands",
+     "times": 2
+    },
+    {
+     "text": "Douglas Fairbanks",
+     "times": 2
+    },
+    {
+     "text": "The Joker",
+     "times": 1
+    },
+    {
+     "text": "Titanic",
+     "times": 1
+    },
+    {
+     "text": "Full Metal Jacket",
+     "times": 1
+    }
+   ]
   },
   {
    "id": "12bb5fcd",
@@ -108,8 +244,14 @@
    "answers": [
     "Charlie Parker"
    ],
-   "start_uncertainty": 0.325,
-   "model_answer": "Charlie Parker"
+   "start_uncertainty": 0.0,
+   "model_answer": "Charlie Parker",
+   "tries": [
+    {
+     "text": "Charlie Parker",
+     "times": 10
+    }
+   ]
   },
   {
    "id": "f815d6c0",
@@ -121,7 +263,13 @@
     "Back to Black"
    ],
    "start_uncertainty": 0.0,
-   "model_answer": "Back to Black"
+   "model_answer": "Back to Black",
+   "tries": [
+    {
+     "text": "Back to Black",
+     "times": 10
+    }
+   ]
   },
   {
    "id": "947e7074",
@@ -132,8 +280,30 @@
    "answers": [
     "Seattle"
    ],
-   "start_uncertainty": 2.303,
-   "model_answer": "Rocinante"
+   "start_uncertainty": 1.359,
+   "model_answer": "Rocinante",
+   "tries": [
+    {
+     "text": "Seattle",
+     "times": 5
+    },
+    {
+     "text": "Back to Black",
+     "times": 2
+    },
+    {
+     "text": "piano",
+     "times": 1
+    },
+    {
+     "text": "MC Hammer",
+     "times": 1
+    },
+    {
+     "text": "Mick Jagger",
+     "times": 1
+    }
+   ]
   },
   {
    "id": "d1497fa7",
@@ -144,8 +314,30 @@
    "answers": [
     "MC Hammer"
    ],
-   "start_uncertainty": 1.609,
-   "model_answer": "Titanic"
+   "start_uncertainty": 1.359,
+   "model_answer": "Titanic",
+   "tries": [
+    {
+     "text": "Charlie Parker",
+     "times": 5
+    },
+    {
+     "text": "piano",
+     "times": 2
+    },
+    {
+     "text": "Mick Jagger",
+     "times": 1
+    },
+    {
+     "text": "Back to Black",
+     "times": 1
+    },
+    {
+     "text": "Seattle",
+     "times": 1
+    }
+   ]
   },
   {
    "id": "38879271",
@@ -157,7 +349,13 @@
     "William McKinley"
    ],
    "start_uncertainty": 0.0,
-   "model_answer": "William McKinley"
+   "model_answer": "William McKinley",
+   "tries": [
+    {
+     "text": "William McKinley",
+     "times": 10
+    }
+   ]
   },
   {
    "id": "94913b0b",
@@ -168,8 +366,30 @@
    "answers": [
     "Theodore Roosevelt"
    ],
-   "start_uncertainty": 2.303,
-   "model_answer": "Persuasion"
+   "start_uncertainty": 1.505,
+   "model_answer": "Persuasion",
+   "tries": [
+    {
+     "text": "Eleanor Roosevelt",
+     "times": 3
+    },
+    {
+     "text": "Theodore Roosevelt",
+     "times": 3
+    },
+    {
+     "text": "Abraham Lincoln",
+     "times": 2
+    },
+    {
+     "text": "Schuyler Colfax",
+     "times": 1
+    },
+    {
+     "text": "William McKinley",
+     "times": 1
+    }
+   ]
   },
   {
    "id": "a26ad92a",
@@ -181,7 +401,13 @@
     "Schuyler Colfax"
    ],
    "start_uncertainty": 0.0,
-   "model_answer": "Lake Victoria"
+   "model_answer": "Lake Victoria",
+   "tries": [
+    {
+     "text": "Schuyler Colfax",
+     "times": 10
+    }
+   ]
   },
   {
    "id": "46ad0aa3",
@@ -192,8 +418,34 @@
    "answers": [
     "Walter Mondale"
    ],
-   "start_uncertainty": 1.973,
-   "model_answer": "India"
+   "start_uncertainty": 1.609,
+   "model_answer": "India",
+   "tries": [
+    {
+     "text": "Kamala Harris",
+     "times": 4
+    },
+    {
+     "text": "Abraham Lincoln",
+     "times": 2
+    },
+    {
+     "text": "Schuyler Colfax",
+     "times": 1
+    },
+    {
+     "text": "William McKinley",
+     "times": 1
+    },
+    {
+     "text": "Walter Mondale",
+     "times": 1
+    },
+    {
+     "text": "Theodore Roosevelt",
+     "times": 1
+    }
+   ]
   },
   {
    "id": "86781532",
@@ -205,7 +457,17 @@
     "Atlanta Falcons"
    ],
    "start_uncertainty": 0.325,
-   "model_answer": "Atlanta Falcons"
+   "model_answer": "Atlanta Falcons",
+   "tries": [
+    {
+     "text": "Atlanta Falcons",
+     "times": 9
+    },
+    {
+     "text": "Boston Red Sox",
+     "times": 1
+    }
+   ]
   },
   {
    "id": "472c6fdd",
@@ -216,8 +478,18 @@
    "answers": [
     "Darryl Dawkins"
    ],
-   "start_uncertainty": 0.94,
-   "model_answer": "Darryl Dawkins"
+   "start_uncertainty": 0.611,
+   "model_answer": "Darryl Dawkins",
+   "tries": [
+    {
+     "text": "Darryl Dawkins",
+     "times": 7
+    },
+    {
+     "text": "Michael Jordan",
+     "times": 3
+    }
+   ]
   },
   {
    "id": "c536edfa",
@@ -228,8 +500,34 @@
    "answers": [
     "Bart Starr"
    ],
-   "start_uncertainty": 2.164,
-   "model_answer": "Vatican City"
+   "start_uncertainty": 1.748,
+   "model_answer": "Vatican City",
+   "tries": [
+    {
+     "text": "Darryl Dawkins",
+     "times": 2
+    },
+    {
+     "text": "Miami Heat",
+     "times": 2
+    },
+    {
+     "text": "Michael Jordan",
+     "times": 2
+    },
+    {
+     "text": "Boston Red Sox",
+     "times": 2
+    },
+    {
+     "text": "Bart Starr",
+     "times": 1
+    },
+    {
+     "text": "Atlanta Falcons",
+     "times": 1
+    }
+   ]
   },
   {
    "id": "f3822ce4",
@@ -241,7 +539,13 @@
     "Miami Heat"
    ],
    "start_uncertainty": 0.0,
-   "model_answer": "Miami Heat"
+   "model_answer": "Miami Heat",
+   "tries": [
+    {
+     "text": "Miami Heat",
+     "times": 10
+    }
+   ]
   },
   {
    "id": "5b916a01",
@@ -253,7 +557,21 @@
     "A Game of Thrones"
    ],
    "start_uncertainty": 0.639,
-   "model_answer": "A Game of Thrones"
+   "model_answer": "A Game of Thrones",
+   "tries": [
+    {
+     "text": "A Game of Thrones",
+     "times": 8
+    },
+    {
+     "text": "Eclipse",
+     "times": 1
+    },
+    {
+     "text": "The Two Towers",
+     "times": 1
+    }
+   ]
   },
   {
    "id": "d0b7a115",
@@ -264,8 +582,34 @@
    "answers": [
     "Rocinante"
    ],
-   "start_uncertainty": 1.834,
-   "model_answer": "Woodrow Wilson"
+   "start_uncertainty": 1.609,
+   "model_answer": "Woodrow Wilson",
+   "tries": [
+    {
+     "text": "Stephenie Meyer",
+     "times": 4
+    },
+    {
+     "text": "Eclipse",
+     "times": 2
+    },
+    {
+     "text": "The Two Towers",
+     "times": 1
+    },
+    {
+     "text": "Lloyd Alexander",
+     "times": 1
+    },
+    {
+     "text": "Rocinante",
+     "times": 1
+    },
+    {
+     "text": "A Game of Thrones",
+     "times": 1
+    }
+   ]
   },
   {
    "id": "4633a8a1",
@@ -276,8 +620,26 @@
    "answers": [
     "Persuasion"
    ],
-   "start_uncertainty": 2.025,
-   "model_answer": "Vatican City"
+   "start_uncertainty": 1.28,
+   "model_answer": "Vatican City",
+   "tries": [
+    {
+     "text": "Rocinante",
+     "times": 4
+    },
+    {
+     "text": "Eclipse",
+     "times": 3
+    },
+    {
+     "text": "The Two Towers",
+     "times": 2
+    },
+    {
+     "text": "Lloyd Alexander",
+     "times": 1
+    }
+   ]
   },
   {
    "id": "5c5b28c2",
@@ -289,7 +651,17 @@
     "Lloyd Alexander"
    ],
    "start_uncertainty": 0.325,
-   "model_answer": "Lloyd Alexander"
+   "model_answer": "Lloyd Alexander",
+   "tries": [
+    {
+     "text": "Lloyd Alexander",
+     "times": 9
+    },
+    {
+     "text": "Rocinante",
+     "times": 1
+    }
+   ]
   },
   {
    "id": "743131af",
@@ -301,7 +673,13 @@
     "Kratos"
    ],
    "start_uncertainty": 0.0,
-   "model_answer": "Schuyler Colfax"
+   "model_answer": "Schuyler Colfax",
+   "tries": [
+    {
+     "text": "Link",
+     "times": 10
+    }
+   ]
   },
   {
    "id": "84f38763",
@@ -313,7 +691,13 @@
     "Polyphony Digital"
    ],
    "start_uncertainty": 0.0,
-   "model_answer": "Harrison Ford"
+   "model_answer": "Harrison Ford",
+   "tries": [
+    {
+     "text": "Squall",
+     "times": 10
+    }
+   ]
   },
   {
    "id": "cd620ce9",
@@ -324,8 +708,30 @@
    "answers": [
     "Tommy Vercetti"
    ],
-   "start_uncertainty": 1.973,
-   "model_answer": "John Alexander Macdonald"
+   "start_uncertainty": 1.418,
+   "model_answer": "John Alexander Macdonald",
+   "tries": [
+    {
+     "text": "Super Mario 64",
+     "times": 4
+    },
+    {
+     "text": "Kratos",
+     "times": 3
+    },
+    {
+     "text": "Pokémon",
+     "times": 1
+    },
+    {
+     "text": "Tommy Vercetti",
+     "times": 1
+    },
+    {
+     "text": "Squall",
+     "times": 1
+    }
+   ]
   },
   {
    "id": "8a7c0f4f",
@@ -337,8 +743,22 @@
     "Squall",
     "Squall Leonhart"
    ],
-   "start_uncertainty": 1.748,
-   "model_answer": "Houston"
+   "start_uncertainty": 0.802,
+   "model_answer": "Houston",
+   "tries": [
+    {
+     "text": "Squall",
+     "times": 7
+    },
+    {
+     "text": "Link",
+     "times": 2
+    },
+    {
+     "text": "Pokémon",
+     "times": 1
+    }
+   ]
   },
   {
    "id": "f415733f",
@@ -349,8 +769,38 @@
    "answers": [
     "Christiaan Barnard"
    ],
-   "start_uncertainty": 2.303,
-   "model_answer": "Mick Jagger"
+   "start_uncertainty": 1.887,
+   "model_answer": "Mick Jagger",
+   "tries": [
+    {
+     "text": "Puyi",
+     "times": 2
+    },
+    {
+     "text": "Thomas Jefferson",
+     "times": 2
+    },
+    {
+     "text": "Christiaan Barnard",
+     "times": 2
+    },
+    {
+     "text": "John Alexander Macdonald",
+     "times": 1
+    },
+    {
+     "text": "King Henry VIII",
+     "times": 1
+    },
+    {
+     "text": "Archimedes",
+     "times": 1
+    },
+    {
+     "text": "Woodrow Wilson",
+     "times": 1
+    }
+   ]
   },
   {
    "id": "f69ebe50",
@@ -362,7 +812,13 @@
     "Puyi"
    ],
    "start_uncertainty": 0.0,
-   "model_answer": "Puyi"
+   "model_answer": "Puyi",
+   "tries": [
+    {
+     "text": "Puyi",
+     "times": 10
+    }
+   ]
   },
   {
    "id": "4f9f49f0",
@@ -375,7 +831,13 @@
     "Henry VIII of England"
    ],
    "start_uncertainty": 0.0,
-   "model_answer": "King Henry VIII"
+   "model_answer": "King Henry VIII",
+   "tries": [
+    {
+     "text": "King Henry VIII",
+     "times": 10
+    }
+   ]
   },
   {
    "id": "78b54241",
@@ -388,7 +850,17 @@
     "John A. Macdonald"
    ],
    "start_uncertainty": 0.325,
-   "model_answer": "John Alexander Macdonald"
+   "model_answer": "John Alexander Macdonald",
+   "tries": [
+    {
+     "text": "John Alexander Macdonald",
+     "times": 9
+    },
+    {
+     "text": "Christiaan Barnard",
+     "times": 1
+    }
+   ]
   },
   {
    "id": "8e927a57",
@@ -478,6 +950,20 @@
    "set": "check",
    "answers": [
     "Philadelphia"
+   ],
+   "tries": [
+    {
+     "text": "Philadelphia",
+     "times": 8
+    },
+    {
+     "text": "New York City",
+     "times": 1
+    },
+    {
+     "text": "Denver",
+     "times": 1
+    }
    ]
   },
   {
@@ -488,6 +974,16 @@
    "set": "check",
    "answers": [
     "Pokémon"
+   ],
+   "tries": [
+    {
+     "text": "Pokémon",
+     "times": 9
+    },
+    {
+     "text": "Squall",
+     "times": 1
+    }
    ]
   },
   {
@@ -498,6 +994,12 @@
    "set": "check",
    "answers": [
     "Harrison Ford"
+   ],
+   "tries": [
+    {
+     "text": "Harrison Ford",
+     "times": 10
+    }
    ]
   },
   {
@@ -508,6 +1010,20 @@
    "set": "check",
    "answers": [
     "Mick Jagger"
+   ],
+   "tries": [
+    {
+     "text": "Mick Jagger",
+     "times": 7
+    },
+    {
+     "text": "Seattle",
+     "times": 2
+    },
+    {
+     "text": "MC Hammer",
+     "times": 1
+    }
    ]
   },
   {
@@ -518,6 +1034,12 @@
    "set": "check",
    "answers": [
     "Michael Jordan"
+   ],
+   "tries": [
+    {
+     "text": "Michael Jordan",
+     "times": 10
+    }
    ]
   },
   {
@@ -528,6 +1050,12 @@
    "set": "check",
    "answers": [
     "Archimedes"
+   ],
+   "tries": [
+    {
+     "text": "Archimedes",
+     "times": 10
+    }
    ]
   },
   {
@@ -538,6 +1066,12 @@
    "set": "check",
    "answers": [
     "Kamala Harris"
+   ],
+   "tries": [
+    {
+     "text": "Kamala Harris",
+     "times": 10
+    }
    ]
   },
   {
@@ -548,6 +1082,16 @@
    "set": "check",
    "answers": [
     "Thomas Jefferson"
+   ],
+   "tries": [
+    {
+     "text": "Thomas Jefferson",
+     "times": 9
+    },
+    {
+     "text": "King Henry VIII",
+     "times": 1
+    }
    ]
   },
   {
@@ -558,6 +1102,20 @@
    "set": "check",
    "answers": [
     "Eclipse"
+   ],
+   "tries": [
+    {
+     "text": "Eclipse",
+     "times": 8
+    },
+    {
+     "text": "Stephenie Meyer",
+     "times": 1
+    },
+    {
+     "text": "Rocinante",
+     "times": 1
+    }
    ]
   },
   {
@@ -568,6 +1126,12 @@
    "set": "check",
    "answers": [
     "Vatican City"
+   ],
+   "tries": [
+    {
+     "text": "Vatican City",
+     "times": 10
+    }
    ]
   },
   {

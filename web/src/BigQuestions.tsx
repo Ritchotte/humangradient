@@ -59,10 +59,10 @@ function BigQuestion({ question, isPretend }: { question: BigQuestionData; isPre
           {split && (
             <p className="key">
               <span>
-                <i className="own" /> {people} {people === 1 ? 'person' : 'people'}
+                <i className="people" /> {people} {people === 1 ? 'person' : 'people'}
               </span>
               <span>
-                <i className="random" /> The model, 100 tries{isPretend && ' (made up)'}
+                <i className="own" /> The model, 100 tries{isPretend && ' (made up)'}
               </span>
             </p>
           )}
@@ -75,8 +75,8 @@ function BigQuestion({ question, isPretend }: { question: BigQuestionData; isPre
                       {choice}
                       {i === mine && <strong> (you)</strong>}
                     </span>
-                    <Bar kind="own" share={Math.round((100 * split.people[i]!) / people)} />
-                    <Bar kind="random" share={split.model[i]!} />
+                    <Bar kind="people" share={Math.round((100 * split.people[i]!) / people)} />
+                    <Bar kind="own" share={split.model[i]!} />
                   </>
                 ) : (
                   <button className="choice" disabled={mine !== null} onClick={() => pick(i)}>

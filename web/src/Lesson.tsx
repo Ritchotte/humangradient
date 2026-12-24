@@ -13,15 +13,15 @@ export default function Lesson({ lesson, isPretend }: { lesson: LessonData; isPr
         </p>
       </div>
       <Tries label="Before" right={lesson.before} />
-      <Tries label="After" right={lesson.after} />
+      <Tries isAfter label="After" right={lesson.after} />
       {isPretend && <p className="small">Pretend model, so these counts are pretend too.</p>}
     </article>
   )
 }
 
-function Tries({ label, right }: { label: string; right: number }) {
+function Tries({ label, right, isAfter }: { label: string; right: number; isAfter?: boolean }) {
   return (
-    <div className="tries">
+    <div className={isAfter ? 'tries after' : 'tries'}>
       <span>{label}</span>
       <span className="score">
         {right}

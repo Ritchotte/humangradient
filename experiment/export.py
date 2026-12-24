@@ -8,7 +8,7 @@ import argparse
 import json
 import random
 
-from brain.answers import clean
+from brain.answers import clean, group_same
 from brain.interface import Brain
 from brain.uncertainty import uncertainty
 from experiment import files
@@ -18,7 +18,13 @@ from experiment.files import Fact
 TRIES = 100
 
 
-def site_questions(facts: dict[str, Fact], sets: dict[str, list[str]]) -> list[dict]:
+def count_tries(samples: list[str]) -> list[dict]:
+    """What the site shows after someone answers: each thing it said, most often first."""
+    groups = sorted(group_same(samples), key=len, reverse=True)
+    return [{"text": group[0][:60], "times": len(group)} for group in groups]
+
+
+def site_questions(brain: Brain, facts: dict[str, Fact], sets: dict[str, list[str]]) -> list[dict]:
     rows = []
     for name in ("pool", "known", "replay"):
         for id in sets[name]:
@@ -32,9 +38,12 @@ def site_questions(facts: dict[str, Fact], sets: dict[str, list[str]]) -> list[d
                 "answers": f.gold,
                 "model_answer": f.best,
                 "start_uncertainty": round(uncertainty(f.samples), 3),
+                "tries": count_tries(f.samples),
             }
             rows.append(row)
-    return rows + files.load_checks()
+    checks = files.load_checks()
+    tries = brain.sample([q["text"] for q in checks], 10)
+    return rows + [q | {"tries": count_tries(said)} for q, said in zip(checks, tries, strict=True)]
 
 
 def which_choice(answer: str, choices: list[str]) -> int | None:
@@ -75,7 +84,9 @@ def main() -> None:
     big = json.loads(files.DEMO.read_text(encoding="utf-8"))["big_questions"]
     site = {
         "about": "Facts from Mintaka (Sen et al., 2022, CC BY 4.0).",
-        "questions": site_questions(files.load_facts(args.brain), files.load_sets(args.brain)),
+        "questions": site_questions(
+            brain, files.load_facts(args.brain), files.load_sets(args.brain)
+        ),
         "big_questions": [
             q | {"model_split": model_split(brain, q["text"], q["choices"])} for q in big
         ],

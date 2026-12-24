@@ -79,8 +79,8 @@ Set a spending limit in Modal first.
 Three free or nearly free places: Postgres on Supabase, the API and worker on Modal, and the site on
 Vercel.
 
-**1. The database.** Run [001_tables.sql](../api/migrations/001_tables.sql) in the SQL editor, or let
-the API do it the first time it starts. Every table has row level security on with no rules for
+**1. The database.** Run the files in [api/migrations](../api/migrations) in order in the SQL editor, or
+let the API do it the first time it starts. Every table has row level security on with no rules for
 visitors, so Supabase's own web API can't read any of them. Use the connection string for the shared
 pooler in transaction mode (port 6543). The direct one needs IPv6.
 
