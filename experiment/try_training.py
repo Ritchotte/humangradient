@@ -7,7 +7,7 @@ gentler ways, so tune.py starts from settings that have a chance. It also checks
 that the original model answers the same before and after training.
 
 It uses the far end of the line that build_pool deals from, so nothing in here
-ends up in the pool.
+ends up in the pool. It asks the model all the questions first if that isn't done.
 """
 
 import argparse
@@ -19,7 +19,7 @@ from itertools import product
 from brain.answers import is_right
 from brain.interface import Brain, Example, Settings
 from brain.training import build_rows, train_once
-from experiment import files
+from experiment import baseline, files
 from experiment.baseline import load_brain
 from experiment.files import Fact
 
@@ -51,6 +51,9 @@ def main() -> None:
     parser.add_argument("--brain", choices=["fake", "gemma"], default="fake")
     args = parser.parse_args()
     brain = load_brain(args.brain)
+    # It needs everything the model knows. This only asks what hasn't been asked yet.
+    answers = files.baseline_file(args.brain)
+    baseline.run(brain, files.load_questions(), files.load_gold(), answers)
     wrong, right = line_up(files.load_facts(args.brain))
     new, replay, known = wrong[:LESSONS], right[:REPLAY], right[REPLAY : REPLAY + KNOWN]
 
