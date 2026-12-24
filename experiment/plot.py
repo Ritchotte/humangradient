@@ -10,7 +10,7 @@ from experiment import files
 from experiment.checks import average_and_range
 
 LOOK = {
-    "cheater": ("Cheater", "#8a8791"),  # first, so it's drawn behind the other two
+    "unknown": ("Random gaps", "#8a8791"),  # first, so it's drawn behind the other two
     "random": ("Random picks", "#f0603f"),
     "own": ("Its own picks", "#8f6bff"),
 }

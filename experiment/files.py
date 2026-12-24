@@ -24,6 +24,10 @@ def baseline_file(brain: str) -> Path:
     return RESULTS / f"baseline-{brain}.jsonl"
 
 
+def rewordings_file() -> Path:
+    return RESULTS / "rewordings.jsonl"
+
+
 def pool_file(brain: str) -> Path:
     return DATA / f"pool-{brain}.json"
 
@@ -38,9 +42,28 @@ def rehearsal_file(brain: str, start: int, wrong: float = 0) -> Path:
     return RESULTS / f"rehearsal-{brain}{noisy}" / f"start-{start}.jsonl"
 
 
+def answers_file(brain: str, start: int, wrong: float = 0) -> Path:
+    """What it said to every question, every round. Everything else can be worked out again."""
+    return rehearsal_file(brain, start, wrong).with_name(f"answers-{start}.jsonl")
+
+
 def load_rehearsal(brain: str, wrong: float = 0) -> list[dict]:
     folder = rehearsal_file(brain, 0, wrong).parent
     return [row for file in sorted(folder.glob("start-*.jsonl")) for row in read_jsonl(file)]
+
+
+def mistake_pairs_file(brain: str) -> Path:
+    return DATA / f"mistake-pairs-{brain}.json"
+
+
+def load_mistake_ids(brain: str) -> set[str]:
+    path = mistake_pairs_file(brain)
+    pairs = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+    return {id for pair in pairs for id in pair.values()}
+
+
+def mistakes_file(brain: str) -> Path:
+    return RESULTS / f"mistakes-{brain}.jsonl"
 
 
 def settings_file(brain: str) -> Path:
@@ -83,9 +106,18 @@ class Fact:
     samples: list[str]
 
 
+def load_baseline(brain: str) -> list[dict]:
+    """Its answers. The scoring wordings come from reword.py once that has run."""
+    rows = read_jsonl(baseline_file(brain))
+    if brain == "fake" or not rewordings_file().exists():
+        return rows
+    better = {row["id"]: row["reworded"] for row in read_jsonl(rewordings_file())}
+    return [row | {"reworded": better[row["id"]]} for row in rows if row["id"] in better]
+
+
 def load_facts(brain: str) -> dict[str, Fact]:
     gold = load_gold()
-    asked = {row["id"]: row for row in read_jsonl(baseline_file(brain))}
+    asked = {row["id"]: row for row in load_baseline(brain)}
     return {
         q.id: Fact(
             q.id,
@@ -101,7 +133,7 @@ def load_facts(brain: str) -> dict[str, Fact]:
     }
 
 
-def load_sets(brain: str) -> dict[str, list[str]]:
+def load_sets(brain: str) -> dict:
     return json.loads(pool_file(brain).read_text(encoding="utf-8"))
 
 

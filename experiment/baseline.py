@@ -20,6 +20,7 @@ from brain.uncertainty import signal_quality, uncertainty
 from experiment import files
 
 SIGNAL_LIMIT = 0.6  # from FAILURE_RULES.md
+ORDINALS = set("first second third fourth fifth sixth seventh eighth ninth tenth last".split())
 
 
 def load_brain(name: str) -> Brain:
@@ -47,6 +48,8 @@ def held_out(text: str, reworded: str, gold: list[str]) -> str:
     """
     # Names and numbers have to survive. The first word is always a capital.
     names = {clean(w) for w in re.findall(r"\b(?:[A-Z][\w'.-]*|\w*\d\w*)", text)[1:]} - {""}
+    # "The third longest river" isn't "a list of the three longest rivers".
+    names |= {word for word in clean(text).split() if word in ORDINALS}
     new = clean(reworded)
     usable = (
         reworded.endswith("?")
@@ -55,6 +58,10 @@ def held_out(text: str, reworded: str, gold: list[str]) -> str:
         and not any(contains(new, clean(answer)) for answer in gold)
     )
     return reworded if usable else HELD_OUT.format(q=text)
+
+
+def is_real_rewording(reworded: str) -> bool:
+    return not reworded.startswith(HELD_OUT.split("{")[0])
 
 
 def run(
@@ -116,7 +123,7 @@ def report(brain: str) -> None:
         verdict = "passes" if quality >= SIGNAL_LIMIT else "FAILS, stop and fix the signal"
         print(f"Signal quality on {where}: {quality:.2f} ({verdict}, the limit is {SIGNAL_LIMIT})")
 
-    own_words = sum(not r["reworded"].startswith(HELD_OUT.split("{")[0]) for r in rows)
+    own_words = sum(is_real_rewording(r["reworded"]) for r in rows)
     print(f"Reworded in its own words: {own_words:,} of {len(rows):,}")
 
     print()

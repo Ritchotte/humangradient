@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from brain.gemma import GemmaBrain
 
 REPO = "google/gemma-scope-2-1b-it"
+REVISION = "b0fa29457c3601df0a70c48a15534c738d7c10e0"
 FILE = "resid_post/layer_{layer}_width_16k_l0_medium/params.safetensors"
 LAYERS = [13, 17]
 LABELS = "https://www.neuronpedia.org/api/feature/gemma-3-1b-it/{layer}-gemmascope-2-res-16k/{id}"
@@ -45,7 +46,8 @@ def load_scopes(device: str) -> dict[int, Scope]:
 
     scopes = {}
     for layer in LAYERS:
-        weights = load_file(hf_hub_download(REPO, FILE.format(layer=layer)), device=device)
+        file = hf_hub_download(REPO, FILE.format(layer=layer), revision=REVISION)
+        weights = load_file(file, device=device)
         scopes[layer] = Scope(
             **{name: weights[name].float() for name in ("w_enc", "b_enc", "threshold", "w_dec")}
         )

@@ -1,0 +1,69 @@
+# Is a confident mistake easier to fix?
+
+I wrote this before running any of it. `experiment/mistakes.py` does what it says here.
+
+People fix a mistake more easily when they were sure of it. Psychologists call that hypercorrection.
+Gemma gave the same wrong answer ten times out of ten on 625 of 4,715 questions. **If I teach it the
+right answers, do those get fixed sooner than the mistakes it was unsure about?**
+
+It could go either way. A confident mistake might be a stronger wrong memory, and harder to move. I
+found no paper that tests this on a language model, though I could have missed one.
+
+## The two groups
+
+- **Sure:** the same wrong answer in all ten tries.
+- **Unsure:** wrong, and its ten tries were scattered, with an entropy of at least 1.4.
+
+Both leave out:
+
+- questions it got right even once in ten tries, because it may half know those
+- answers that are only part of the right one
+- answers that just repeat words from the question, like "God of War" for "Which God of War game...?"
+- near-copies of another question
+
+The questions in the two groups aren't used anywhere else in the project.
+
+Every sure mistake gets a partner from the unsure ones: the same topic, and right answers and
+questions of about the same length. That way a difference isn't just "songs are harder than cities".
+
+I read every question without seeing which group it's in or what the model said. I drop it if the right
+answer looks wrong, out of date, or isn't the only one. If one of a pair goes, both go. A pair also
+goes if either question has no good rewording to test with.
+
+## The training
+
+Pairs are dealt into blocks of about 20. For each block it learns either the 20 sure ones or the 20
+unsure ones, mixed with the same known facts, from the original model. It does that for 1, 2 and 3
+passes, because after enough passes both would be learned and there'd be nothing to see. All of it runs
+three times with a different order and a different mix of known facts.
+
+## What I measure
+
+| | Measure |
+| --- | --- |
+| **Main result** | The share fixed, averaged over 1, 2 and 3 passes, sure minus unsure |
+| Damage | How many of the 300 known facts it loses after 3 passes, by group |
+| Does the mistake come back? | How many of ten tries after 3 passes give the old wrong answer |
+
+"Fixed" means it gives the right answer to a rewording it never trained on. A pair only counts if both
+questions were still wrong in that rewording before training.
+
+## How big a difference counts
+
+**15 in 100.** Smaller than that wouldn't change how anyone picks what to teach.
+
+- **Sure ones are easier, or harder:** the 95% range leaves out zero, and the difference is at least 15.
+- **No difference that matters:** the whole range is between -15 and 15.
+- **Can't tell:** anything else. That's a result too, and I'd report it that way.
+
+I need at least 60 pairs after the reading. If a pair's difference varies by about 0.42, which is a guess,
+60 pairs give a range of about 11 either way, and an 80% chance of catching a real difference of 15. The
+sheet has 100 pairs. In a first check of 60 questions about one in six looked doubtful, and that would cost
+about a third of the pairs.
+
+## What it can't show
+
+- One small model and trivia. It says nothing about bigger models.
+- The groups aren't random. Something else about sure mistakes could be the cause. Matching covers topic
+  and length, and nothing more.
+- Why it happens.

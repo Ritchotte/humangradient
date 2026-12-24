@@ -18,6 +18,8 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 from brain.interface import Brain, Example, Features, Settings
 
 MODEL = "google/gemma-3-1b-it"
+# Pinned, so running this next year loads the same weights.
+REVISION = "dcc83ea841ab6100d6b47a070329e1ba4cf78752"
 
 # "Best guess" is there so it shows doubt by changing its answer, which I can
 # measure. "Full name" is there so "Bush" doesn't get marked wrong.
@@ -43,11 +45,19 @@ class GemmaBrain(Brain):
         self.batch = batch or (240 if self.device == "cuda" else 80)
         # Padding goes on the left so every prompt in a batch ends at the same
         # place, right where the answer starts.
-        self.tokenizer = AutoTokenizer.from_pretrained(model, padding_side="left")
+        revision = REVISION if model == MODEL else None
+        self.tokenizer = AutoTokenizer.from_pretrained(
+            model, padding_side="left", revision=revision
+        )
         # bfloat16 halves the memory, to about 2 GB. Plain float16 has been
         # reported to give empty answers with Gemma 3.
         dtype = torch.float32 if self.device == "cpu" else torch.bfloat16
-        self.model = AutoModelForCausalLM.from_pretrained(model, dtype=dtype)
+        # By default transformers downloads faster GPU code the first time I train, and
+        # keeps using it after. The answers before and after then came from different
+        # code, and 4 of 150 changed with the same weights.
+        self.model = AutoModelForCausalLM.from_pretrained(
+            model, dtype=dtype, revision=revision, use_kernels=False
+        )
         self.model.to(self.device).eval()
 
     # Asking

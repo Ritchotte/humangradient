@@ -12,9 +12,11 @@ import json
 import random
 import re
 import urllib.request
+from collections.abc import Set
 
 from brain.answers import clean, contains, is_right
 from experiment import files
+from experiment.baseline import is_real_rewording
 
 # Pinned to one commit and checked against a hash, so everyone who runs this
 # gets exactly the same questions.
@@ -113,72 +115,120 @@ def filter_questions() -> None:
         print(f"  {count:6,}  {reason}")
 
 
+def near_copies(questions: dict[str, str], gold: dict[str, list[str]]) -> set[str]:
+    """Questions to leave out, because another one asks nearly the same with the same answer.
+
+    Training on one copy would teach the other, and that would look like the model
+    kept something it had really lost.
+    """
+    words = {id: set(clean(text).split()) for id, text in questions.items()}
+    same_gold: dict[str, list[str]] = {}
+    out: set[str] = set()
+    for id in sorted(questions):
+        answers = {clean(g) for g in gold[id]}
+        others = {other for answer in answers for other in same_gold.get(answer, [])}
+        if any(len(words[id] & words[o]) >= 0.6 * len(words[id] | words[o]) for o in others):
+            out.add(id)
+            continue
+        for answer in answers:
+            same_gold.setdefault(answer, []).append(id)
+    return out
+
+
 def make_sets(
     baseline: list[dict],
     gold: dict[str, list[str]],
     dropped: set[str],
+    copies: Set[str] = frozenset(),
     pool_size=500,
-    tune_size=200,
+    tune_size=240,
     known_size=300,
-    known_share=0.4,
+    starts=10,
     seed=0,
-) -> dict[str, list[str]]:
-    """Split the questions into four sets that never overlap.
+) -> dict:
+    """Split the questions into sets.
 
-    pool    the only questions it can ask
-    tune    for picking training settings
     known   things it knows well, to check what training breaks
+    tune    for picking training settings, half known and half not
     replay  other things it knows, mixed into training to limit forgetting. If
             these came from the known set, I'd be training on my own test.
+    pool    what it can ask on the site. I read all of these by hand.
+    starts  a pool of its own for every start of the rehearsal
 
-    Each question has a fixed place in line. So dropping a bad one pulls in the
-    next and leaves the rest of the pool alone, and I only read the new ones.
+    The first three never overlap with anything. The pools are drawn from what's
+    left, so two of them share some questions, but most are different. They have
+    as many known facts as the whole dataset does.
+
+    Everything that gets scored needs a real rewording. Questions without one can
+    still be replayed.
+
+    Each question has a fixed place in line, and the first three sets are dealt
+    first. So dropping a bad question from the pool leaves them alone, and I only
+    read the one that takes its place.
     """
-    rows = sorted(baseline, key=lambda r: r["id"])
+    rows = sorted((r for r in baseline if r["id"] not in copies), key=lambda r: r["id"])
     random.Random(seed).shuffle(rows)
+    right_ids = {r["id"] for r in rows if is_right(r["best"], gold[r["id"]])}
+    known_share = len(right_ids) / max(1, len(rows))
     rows = [r for r in rows if r["id"] not in dropped]
-    right = [r for r in rows if is_right(r["best"], gold[r["id"]])]
-    right_ids = {r["id"] for r in right}
-    wrong = [r for r in rows if r["id"] not in right_ids]
+    usable = [r for r in rows if is_real_rewording(r["reworded"])]
+    right = [r for r in usable if r["id"] in right_ids]
+    wrong = [r for r in usable if r["id"] not in right_ids]
 
     def take(line: list[dict], count: int, what: str) -> list[str]:
         if len(line) < count:
             raise SystemExit(
-                f"Need {count} {what}, but only {len(line)} are left. "
-                "Try a smaller --size or --known-share."
+                f"Need {count} {what}, but only {len(line)} are left. Try a smaller --size."
             )
-        taken = [r["id"] for r in line[:count]]
-        del line[:count]
-        return taken
+        taken = {r["id"] for r in line[:count]}
+        right[:] = [r for r in right if r["id"] not in taken]
+        wrong[:] = [r for r in wrong if r["id"] not in taken]
+        return sorted(taken)
 
-    def mixed(size: int, name: str) -> list[str]:
-        known = round(size * known_share)
-        return sorted(
-            take(right, known, f"questions it got right for the {name} set")
-            + take(wrong, size - known, f"questions it got wrong for the {name} set")
-        )
-
-    pool = mixed(pool_size, "pool")
-    tune = mixed(tune_size, "tune")
     # One right answer could be luck. "Knows well" means right 9 times out of 10.
     solid = [
         r
         for r in right
         if sum(is_right(s, gold[r["id"]]) for s in r["samples"]) >= 0.9 * len(r["samples"])
     ]
-    known = sorted(take(solid, known_size, "questions it knows well"))
-    # Whatever it got right that nobody else needs. Past 500 there's no gain.
-    replay = [r["id"] for r in right if r["id"] not in known][:REPLAY_MOST]
-    if len(replay) < REPLAY_LEAST:
-        raise SystemExit(
-            f"Need {REPLAY_LEAST} questions to mix into training, but only {len(replay)} are "
-            "left. Try a smaller --size or --known-share."
-        )
-    return {"pool": pool, "tune": tune, "known": known, "replay": sorted(replay)}
+    known = take(solid, known_size, "questions it knows well")
+    half = tune_size // 2
+    tune = sorted(
+        take(right, half, "questions it got right for tuning")
+        + take(wrong, tune_size - half, "questions it got wrong for tuning")
+    )
+    replay = [
+        r["id"] for r in rows if r["id"] in right_ids and not is_real_rewording(r["reworded"])
+    ]
+    if len(replay) < REPLAY_LEAST:  # then some of the others have to help out
+        replay += take(right, REPLAY_LEAST - len(replay), "questions to mix into training")
+
+    def draw(name: str) -> list[str]:
+        known_count = round(pool_size * known_share)
+        picked = []
+        for line, count in ((right, known_count), (wrong, pool_size - known_count)):
+            if len(line) < count:
+                raise SystemExit(
+                    f"Need {count} questions for a pool, but only {len(line)} are left. "
+                    "Try a smaller --size."
+                )
+            order = sorted(line, key=lambda r: random.Random(f"{seed} {name} {r['id']}").random())
+            picked += [r["id"] for r in order[:count]]
+        return sorted(picked)
+
+    return {
+        "pool": draw("site"),
+        "tune": tune,
+        "known": known,
+        "replay": sorted(replay[:REPLAY_MOST]),
+        "starts": [draw(f"start {i}") for i in range(starts)],
+    }
 
 
-def split(brain: str, size: int, known_share: float) -> None:
-    baseline = files.read_jsonl(files.baseline_file(brain))
+def split(brain: str, size: int) -> None:
+    if brain == "gemma" and not files.rewordings_file().exists():
+        raise SystemExit("Get good rewordings first: python -m experiment.reword")
+    baseline = files.load_baseline(brain)
     gold = files.load_gold()
     questions = {q.id: q for q in files.load_questions()}
     if len(baseline) < len(questions):
@@ -194,44 +244,30 @@ def split(brain: str, size: int, known_share: float) -> None:
 
     # The check questions have known answers and are never taught.
     dropped |= {q["id"] for q in files.load_checks()}
+    # The other experiment has its own questions. See CONFIDENT_MISTAKES.md.
+    dropped |= files.load_mistake_ids(brain)
 
-    sets = make_sets(baseline, gold, dropped, pool_size=size, known_share=known_share)
+    said = {r["id"]: r for r in baseline}
+    copies = near_copies({id: questions[id].text for id in said}, gold)
+    print(f"Left out {len(copies)} near-copies of other questions")
+    sets = make_sets(baseline, gold, dropped, copies, pool_size=size)
     files.pool_file(brain).write_text(json.dumps(sets, indent=1), encoding="utf-8")
 
-    # The reading sheet. Rows that weren't on the last sheet are marked new.
+    # The reading sheet. It doesn't show what the model said, because that could sway
+    # which questions I drop. Rows that weren't on the last sheet are marked new.
     review = files.review_file(brain)
     seen = set()
     if review.exists():
         with open(review, encoding="utf-8", newline="") as f:
             seen = {row["id"] for row in csv.DictReader(f)}
-    said = {r["id"]: r for r in baseline}
     with open(review, "w", encoding="utf-8", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(
-            [
-                "id",
-                "new",
-                "category",
-                "question",
-                "reworded",
-                "right_answers",
-                "model_said",
-                "marked",
-            ]
-        )
+        writer.writerow(["id", "new", "category", "question", "reworded", "right_answers"])
         for id in sets["pool"]:
             q = questions[id]
+            new = "" if id in seen else "new"
             writer.writerow(
-                [
-                    id,
-                    "" if id in seen else "new",
-                    q.category,
-                    q.text,
-                    said[id]["reworded"],
-                    " / ".join(gold[id]),
-                    said[id]["best"],
-                    "right" if is_right(said[id]["best"], gold[id]) else "wrong",
-                ]
+                [id, new, q.category, q.text, said[id]["reworded"], " / ".join(gold[id])]
             )
     print({name: len(ids) for name, ids in sets.items()})
     print(f"Now read {review}. Put the bad ones in {files.DROPPED} and run this again.")
@@ -245,14 +281,13 @@ def main() -> None:
     s = steps.add_parser("split")
     s.add_argument("--brain", choices=["fake", "gemma"], default="fake")
     s.add_argument("--size", type=int, default=500, help="questions in the pool")
-    s.add_argument("--known-share", type=float, default=0.4)
     args = parser.parse_args()
     if args.step == "download":
         download()
     elif args.step == "filter":
         filter_questions()
     else:
-        split(args.brain, args.size, args.known_share)
+        split(args.brain, args.size)
 
 
 if __name__ == "__main__":

@@ -12,20 +12,22 @@ import time
 from pathlib import Path
 
 from brain.interface import Brain, Example, Settings
-from brain.training import build_rows
-from experiment import files, tune
+from brain.training import build_rows, load_settings
+from experiment import files, mistakes, tune
 from experiment.baseline import load_brain
 
 QUESTIONS = 64
 LESSONS = 20
 
 # What the full rehearsal adds up to: 3 arms, 10 starts, 10 rounds of 10.
-ROUNDS = 3 * 10 * 10
-SCORED = ROUNDS * 800  # the pool and the known facts, after every round
-CHOSEN = 10 * sum(500 - 10 * r for r in range(10))  # ten tries each, only its own picks
-LESSONS_TRAINED = 3 * 10 * sum(10 * r for r in range(1, 11))
-# The rehearsal with wrong lessons does 3 starts where the main one does 10.
-WITH_WRONG_LESSONS = 1.3
+STARTS, ARMS = 10, 3
+ROUNDS = STARTS * ARMS * 10
+SCORED = ROUNDS * 800  # a pool and the known facts, after every round
+CHOSEN = STARTS * sum(500 - 10 * r for r in range(10))  # ten tries each, only its own picks
+LESSONS_TRAINED = STARTS * ARMS * sum(10 * r for r in range(1, 11))
+# With wrong lessons it's one arm. And each start trains once on facts it already knew.
+WITH_WRONG_LESSONS = 1 / ARMS
+PRACTICE = STARTS * 100
 
 
 def timed(what: str, do) -> float:
@@ -56,17 +58,25 @@ def estimate(brain: Brain) -> dict[str, float]:
             f"training on {LESSONS} lessons",
             lambda: brain.train(rows, Path(folder) / "adapter", Settings()),
         )
-    # These lessons came with one known fact each. More known facts take longer.
-    fact = training / (LESSONS * 2)
+    # Training takes as long as there are lessons, known facts and passes.
+    settings = load_settings(brain.name)
+    fact = training / (LESSONS * (1 + Settings().known_per_new) * Settings().passes)
 
-    asking = answer * (SCORED + CHOSEN) + sample * CHOSEN  # the cheater answers what's left
-    trainings = len(tune.LEARNING_RATES) * tune.LESSONS * sum(1 + k for k in tune.KNOWN_PER_NEW)
+    def lessons(count: int, known: int = settings.known_per_new) -> float:
+        return fact * count * (1 + known) * settings.passes
+
+    asking = answer * (SCORED + CHOSEN) + sample * CHOSEN  # unknown answers what's left
+    rehearsal = asking + lessons(LESSONS_TRAINED)
     return {
         "baseline": len(everything) * (answer + sample + reword),
-        "tune": fact * trainings + answer * 9 * 400,
-        "rehearsal": WITH_WRONG_LESSONS * (asking + fact * 2 * LESSONS_TRAINED),
-        # Tuning might pick five known facts for every new one.
-        "slow rehearsal": WITH_WRONG_LESSONS * (asking + fact * 6 * LESSONS_TRAINED),
+        "tune": sum(
+            lessons(tune.LESSONS, known) + answer * 500
+            for known in tune.KNOWN_PER_NEW
+            for _ in tune.LEARNING_RATES
+        ),
+        "rehearsal": rehearsal + lessons(PRACTICE),
+        "rehearsal with wrong lessons": rehearsal * WITH_WRONG_LESSONS,
+        "confident mistakes": mistakes.seconds(answer, sample, lessons),
     }
 
 

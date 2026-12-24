@@ -2,7 +2,7 @@
 
     python -m experiment.tune --brain gemma
 
-Tries nine combinations. The winner learns at least 80% of new facts and forgets
+Tries six combinations. The winner learns at least 80% of new facts and forgets
 the least. Then it's frozen: running this again won't replace it by accident,
 because choosing settings after seeing the real results would be cheating.
 """
@@ -18,8 +18,10 @@ from experiment import files
 from experiment.baseline import load_brain
 from experiment.files import Fact
 
-LEARNING_RATES = (1e-4, 3e-4, 1e-3)
-KNOWN_PER_NEW = (0, 1, 5)
+# Stronger training than this forgot 9% to 16% in try_training, and five known facts
+# per new one beat one in all six pairs.
+LEARNING_RATES = (2e-5, 5e-5, 1e-4)
+KNOWN_PER_NEW = (5, 10)
 LESSONS = 100  # as many as the last round of the rehearsal
 MUST_LEARN = 0.8
 

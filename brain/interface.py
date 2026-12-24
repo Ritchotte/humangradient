@@ -34,12 +34,12 @@ class Example:
 
 @dataclass(frozen=True)
 class Settings:
-    """My starting guesses. learning_rate and known_per_new get tuned, then frozen."""
+    """The best of the twelve I tried on Dec 24, 2026. tune.py decides, then freezes them."""
 
-    learning_rate: float = 3e-4
-    known_per_new: int = 1
+    learning_rate: float = 5e-5
+    known_per_new: int = 5
     rank: int = 8
-    passes: int = 10
+    passes: int = 3
     wordings: int = 8
 
 

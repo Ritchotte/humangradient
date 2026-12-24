@@ -7,8 +7,9 @@ import pytest
 from brain.answers import is_right
 from brain.fake import FakeBrain
 from brain.interface import Question
+from brain.training import HELD_OUT
 from experiment import baseline
-from experiment.build_pool import make_sets, why_not
+from experiment.build_pool import make_sets, near_copies, why_not
 
 
 def pretend_brain(questions, gold):
@@ -55,34 +56,68 @@ def world():
     brain = pretend_brain(questions, gold)
     texts = [q.text for q in questions]
     rows = [
-        {"id": q.id, "best": best, "samples": tries}
+        {"id": q.id, "best": best, "samples": tries, "reworded": f"What about {q.text}?"}
         for q, best, tries in zip(questions, brain.answer(texts), brain.sample(texts, 10))
     ]
     return questions, gold, brain, rows
 
 
+def everything_in(sets):
+    return sets["pool"] + sets["tune"] + sets["known"] + sets["replay"]
+
+
 def test_sets_have_the_right_size_and_never_overlap(world):
     _, gold, _, rows = world
     sets = make_sets(rows, gold, dropped=set())
-    assert [len(sets[s]) for s in ("pool", "tune", "known")] == [500, 200, 300]
-    assert len(sets["replay"]) == 500
-    assert len(set(sum(sets.values(), []))) == 1500
+    assert [len(sets[s]) for s in ("pool", "tune", "known", "replay")] == [500, 240, 300, 50]
+    assert len(set(everything_in(sets))) == 1090
     best = {r["id"]: r["best"] for r in rows}
-    assert sum(is_right(best[i], gold[i]) for i in sets["pool"]) == 200
+    # 1,200 of the 2,000 are known, so every pool is 60% known too.
+    for pool in [sets["pool"], *sets["starts"]]:
+        assert len(set(pool)) == 500
+        assert sum(is_right(best[i], gold[i]) for i in pool) == 300
+        assert not set(pool) & set(sets["tune"] + sets["known"] + sets["replay"])
 
 
-def test_pool_size_is_a_setting(world):
+def test_every_start_gets_its_own_questions(world):
     _, gold, _, rows = world
-    assert len(make_sets(rows, gold, set(), pool_size=100)["pool"]) == 100
+    starts = make_sets(rows, gold, set(), pool_size=100)["starts"]
+    assert len(starts) == 10
+    assert len(set(starts[0]) & set(starts[1])) < 25
 
 
 def test_dropping_a_question_only_replaces_that_question(world):
     _, gold, _, rows = world
-    before = set(make_sets(rows, gold, set())["pool"])
-    bad = min(before)
-    after = set(make_sets(rows, gold, {bad})["pool"])
-    assert before - after == {bad}
-    assert len(after - before) == 1
+    before = make_sets(rows, gold, set())
+    bad = min(before["pool"])
+    after = make_sets(rows, gold, {bad})
+    assert set(before["pool"]) - set(after["pool"]) == {bad}
+    assert len(set(after["pool"]) - set(before["pool"])) == 1
+    for fixed in ("tune", "known", "replay"):
+        assert after[fixed] == before[fixed]
+
+
+def test_only_replay_can_have_a_question_with_no_real_rewording(world):
+    _, gold, _, rows = world
+    rows = [
+        r | {"reworded": HELD_OUT.format(q="Who?")} if i % 5 == 0 else r for i, r in enumerate(rows)
+    ]
+    plain = {r["id"] for r in rows[::5]}
+    sets = make_sets(rows, gold, set())
+    assert set(sets["replay"]) <= plain
+    assert not plain & set(sets["pool"] + sets["tune"] + sets["known"] + sum(sets["starts"], []))
+
+
+def test_near_copies_are_left_out_once():
+    questions = {
+        "a": "Who directed the first Lord of the Rings movie?",
+        "b": "Who directed the first Lord of the Rings film?",
+        "c": "Who directed the third Lord of the Rings movie in 2003 with Elijah Wood?",
+        "d": "Who directed the first Lord of the Rings movies?",
+        "e": "Which director was born in Wellington?",
+    }
+    gold = {id: ["Peter Jackson"] for id in questions} | {"d": ["Ralph Bakshi"]}
+    assert near_copies(questions, gold) == {"b"}
 
 
 def test_a_small_baseline_stops_with_a_clear_message(world):

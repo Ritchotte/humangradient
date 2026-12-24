@@ -47,7 +47,7 @@ check_untyped_defs = true
 warn_unused_ignores = true
 
 # PyTorch and transformers describe their own types so loosely that checking
-# this file against them finds only false alarms.
+# these files against them finds only false alarms.
 [[tool.mypy.overrides]]
-module = "brain.gemma"
+module = ["brain.gemma", "experiment.reword"]
 disable_error_code = ["operator", "union-attr", "assignment"]

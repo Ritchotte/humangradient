@@ -3,9 +3,10 @@
 **Does a small model learn more facts from the questions it's least sure about than from random
 ones?**
 
-It hasn't run on the real model yet. This page says how it works, so the method is fixed before there
-are results to be tempted by. [FAILURE_RULES.md](../experiment/FAILURE_RULES.md) says what would make
-me stop or report a failure.
+Two short tests have run on the real model, and [they're written up below](#tests-so-far). The
+experiment itself hasn't. This page says how it works, so the method is fixed before there are results to
+be tempted by. [FAILURE_RULES.md](../experiment/FAILURE_RULES.md) says what would make me stop or report
+a failure, and what I changed.
 
 Others disagree about the answer.
 [One study](https://arxiv.org/html/2403.01165v2) found picking by uncertainty no better than random
@@ -21,17 +22,32 @@ also has a published set of tools for looking inside, Gemma Scope 2.
 ## The questions
 
 They come from Mintaka's training file, 14,000 questions. I keep ones with a single short answer that
-doesn't change over time and isn't easy to guess. That leaves 4,715. After asking the model all of
-them, the script makes separate sets:
+doesn't change over time and isn't easy to guess. That leaves 4,715. The model got 1,236 of them right.
+
+Then some more have to go. 374 are near-copies of another question with the same answer, and training on
+one would teach the other. A question with no good rewording can be replayed in training but never
+scored. The rest become separate sets:
 
 | Set | Size | What it's for |
 | --- | --- | --- |
-| Pool | 500, about 40% known | The questions it can pick from |
-| Tuning | 200 | Choosing the training settings, once |
 | Known | 300 | Things it knew well, to measure damage |
+| Tuning | 240, half known | Choosing the training settings, once |
 | Replay | 50 to 500 | Known facts mixed into training, scored nowhere |
+| Pool | 500 | The questions it can pick from on the site |
+| Ten more pools | 500 each | One for every start of the rehearsal |
 
-The whole pool gets read by hand before it's used.
+The first three share nothing with any other set. The pools are drawn from what's left, so two of them
+share some questions. Every pool has as many known facts as the whole dataset does.
+
+I read the whole site pool by hand before it's used, without seeing what the model said. I don't read the
+other ten. In a check of 120 random questions, 6 had a wrong, outdated or incomplete answer. That adds
+noise to every arm alike.
+
+**The rewordings** are what I score with, so they have to ask the same thing. The model wrote the first
+ones itself, and in a check of 60, at least ten had changed the question. "What is the second longest
+river in the world?" had become a list of the top three. So a bigger model, Qwen3 8B, writes them again.
+The names, numbers and words like "third" have to survive, and then it checks if both questions have the
+same answer. I haven't run that step yet.
 
 ## Uncertainty
 
@@ -48,27 +64,35 @@ wrong. Under 0.6, the experiment stops there.
 
 ## Training
 
-LoRA, rank 8, on the MLP layers, 10 passes, batches of 16. Each lesson is written eight ways with the
+LoRA, rank 8, on the MLP layers, 3 passes, batches of 16. Each lesson is written eight ways with the
 same short answer, and only the answer counts towards the loss. Known facts from the replay set are
 mixed in. Every round starts from the original model again, for
 [these reasons](fresh-adapter.md).
 
-Two settings get tuned: the learning rate (1e-4, 3e-4, 1e-3) and the number of known facts per new one
-(0, 1, 5). The winner learns at least 80% of new facts and forgets the least. Then it's frozen.
+Two settings get tuned: the learning rate (2e-5, 5e-5, 1e-4) and the number of known facts per new one
+(5, 10). The winner learns at least 80% of new facts and forgets the least. Then it's frozen.
 
 ## The rehearsal
 
 This is the evidence. The dataset's answers stand in for people.
 
-- Three arms: its own picks, random picks, and a cheater that only picks what it really gets wrong.
-  The cheater shows the most that was possible.
+- Three arms: its own picks, random picks, and random picks from what it gets wrong.
 - 100 questions per arm, in rounds of ten, choosing again after each round.
-- Ten random starts, then three more with 20% of the lessons made wrong.
-- Scoring is on all 500 pool questions and the 300 known ones, in a wording training never used.
-  Otherwise I'd be testing its memory of one sentence.
+- Ten random starts, each with its own pool of 500.
+- Scoring is on that whole pool and the 300 known facts, in a wording training never used. Otherwise I'd
+  be testing its memory of one sentence.
+- Each start also trains once on facts it already knew and nothing else. What gets lost there is the cost
+  of training itself.
+- Then ten more starts of its own picks, with 20% of the lessons made wrong.
+- Every answer to every question in every round gets saved, so anyone can work the numbers out again.
 
-The result is net facts gained, own picks minus random, paired by start, with a 95% range from the t
-distribution over ten starts. If that range includes zero, the answer is "no clear benefit".
+**Why not only compare with random picks?** Doubt goes with being wrong, so its own picks are nearly all
+gaps and random ones aren't. It would win by finding more gaps, before any training. That's useful, and I
+report it. But the fair question is what happens next: given a gap it chose and a gap it didn't, which one
+does it learn better?
+
+So the main result is facts learned per 100 gaps, own picks minus random gaps, paired by start, with a 95%
+range from the t distribution over ten starts.
 
 ## The public run
 
@@ -92,3 +116,54 @@ were also learned from the original model, so they
 
 That the model knows something about what it doesn't know, so it wastes less of people's time. It
 wouldn't mean the model got smarter in general, since these facts have little to do with each other.
+
+## The second experiment
+
+[Is a confident mistake easier to fix?](../experiment/CONFIDENT_MISTAKES.md) has its own plan, written
+before any of it ran.
+
+## Tests so far
+
+Both on Dec 24, 2026, on a rented A10.
+
+**The first one** asked 200 questions and taught ten it got wrong, with my starting guesses (a
+learning rate of 3e-4, 10 passes and one known fact per new one). It learned all ten and
+forgot 14 of 39 facts it knew. Far too many.
+
+**The second one** asked all 4,715. Uncertainty scored 0.80 at telling right from wrong. The more its ten
+tries disagreed, the less often it was right:
+
+| Entropy | Questions | Right |
+| --- | --- | --- |
+| 0, always the same answer | 1,425 | 56% |
+| up to 0.7 | 886 | 27% |
+| 0.7 to 1.4 | 965 | 14% |
+| 1.4 to 2 | 872 | 6% |
+| above 2 | 567 | 2% |
+
+625 of those 1,425 were the same wrong answer every time.
+
+Then it tried twelve gentler ways to train on 20 lessons. Forgetting is out of 112 facts:
+
+| Learning rate | Passes | Known facts per new one | Learned | Forgot |
+| --- | --- | --- | --- | --- |
+| 5e-5 | 3 | 1 | 95% | 11% |
+| 5e-5 | 3 | 5 | 100% | 6% |
+| 5e-5 | 6 | 1 | 100% | 12% |
+| 5e-5 | 6 | 5 | 100% | 7% |
+| 1e-4 | 3 | 1 | 95% | 12% |
+| 1e-4 | 3 | 5 | 100% | 7% |
+| 1e-4 | 6 | 1 | 90% | 16% |
+| 1e-4 | 6 | 5 | 95% | 9% |
+| 3e-4 | 3 | 1 | 100% | 14% |
+| 3e-4 | 3 | 5 | 95% | 12% |
+| 3e-4 | 6 | 1 | 100% | 14% |
+| 3e-4 | 6 | 5 | 95% | 11% |
+
+Five known facts beat one in all six pairs, so tuning starts from there. The rest are close, and it's one
+seed and 20 lessons. The real rounds go up to 100, which may forget more.
+
+**A bug I found this way:** after training, the original model gave 4 of 150 answers differently, with
+exactly the same weights. The library had downloaded faster GPU code when training started and kept using
+it, so before and after weren't running the same thing. I turned that off, which should fix it. The
+rehearsal asks the original model again at the end of every start, to check.

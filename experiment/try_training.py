@@ -6,8 +6,8 @@ The first run learned 10 of 10 new facts and forgot 14 of 39 old ones. This trie
 gentler ways, so tune.py starts from settings that have a chance. It also checks
 that the original model answers the same before and after training.
 
-It uses the far end of the line that build_pool deals from, so nothing in here
-ends up in the pool. It asks the model all the questions first if that isn't done.
+I ran it before the sets were split the way they are now, so some of its questions
+can be in a pool. It only decided which settings tune.py tries. It asks the model all the questions first if that isn't done.
 """
 
 import argparse

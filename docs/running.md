@@ -1,6 +1,7 @@
 # Running the real model, and putting it online
 
-None of the steps with the real model have been run yet. The commands work with the pretend model.
+The first run, the baseline and try_training have run on the real model. Nothing after that has. All the
+commands work with the pretend model.
 
 ## The real model on a Mac
 
@@ -34,19 +35,31 @@ carries on after a stop.
 | `experiment.first_run --brain gemma` | A few minutes with 200 questions, to see if the rest is worth it |
 | `experiment.baseline run --brain gemma` | Asks all 4,715 |
 | `experiment.try_training --brain gemma` | Looks for training that teaches without breaking what it knew |
+| `experiment.mistakes pick --brain gemma` | Sets questions aside for the second experiment |
+| `experiment.reword` | Better rewordings to score with, from a bigger model |
 | `experiment.build_pool split --brain gemma` | Makes the sets |
 | | Read the pool, list bad questions in `experiment/dropped.csv`, and split again |
 | `experiment.baseline report --brain gemma` | Is the uncertainty signal at least 0.6? If not, stop here |
-| `experiment.tune --brain gemma` | Tries nine settings and freezes one |
-| `experiment.rehearse --brain gemma` | 300 trainings, by far the longest step |
-| `experiment.rehearse --brain gemma --starts 3 --wrong 0.2` | Again, with some wrong lessons |
+| | Decide the smallest win that matters, and put it in `experiment/checks.py` |
+| `experiment.tune --brain gemma` | Tries six settings and freezes one |
+| `experiment.rehearse --brain gemma` | 310 trainings, by far the longest step |
+| `experiment.rehearse --brain gemma --wrong 0.2 --arms own` | Its own picks again, with some wrong lessons |
 | `experiment.checks --brain gemma` | Holds the results against the failure rules |
 | `experiment.plot --brain gemma` | Draws the chart |
 | | Write about 20 easy check questions of your own in `data/checks.json`, shaped like the ones in `api/data/demo.json`. Those are public, so a script could pass them |
 | `experiment.export --brain gemma` | Writes the questions for the site |
 | `experiment.make_map --brain gemma` | Places the features and gets their labels. The file goes in `api/data` |
 
-Splitting stops with a message if the model gets too few questions right. It needs about 630.
+Splitting stops with a message if the model gets too few questions right. It needs about 550.
+
+The second experiment, [is a confident mistake easier to fix?](../experiment/CONFIDENT_MISTAKES.md), only
+needs the steps up to `tune`:
+
+| Command | What it does |
+| --- | --- |
+| | Read the sheet that `pick` made, and put yes or no in the keep column |
+| `experiment.mistakes run --brain gemma` | 72 short trainings |
+| `experiment.mistakes report --brain gemma` | Works out the result again from the saved answers |
 
 ## The same on a rented GPU
 

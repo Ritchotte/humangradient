@@ -8,7 +8,7 @@ from brain.fake import FakeBrain
 from brain.interface import Example, Question, Settings
 from brain.training import HELD_OUT, WORDINGS, build_rows
 from brain.uncertainty import uncertainty
-from experiment import baseline, checks, files, first_run, try_training, tune
+from experiment import baseline, checks, files, first_run, rehearse, reword, try_training, tune
 from experiment.build_pool import make_sets
 from experiment.export import model_split, site_questions, which_choice
 from experiment.rehearse import Rehearsal
@@ -65,6 +65,27 @@ def test_held_out_wording(reworded, usable):
     assert result == (reworded if usable else HELD_OUT.format(q=text))
 
 
+@pytest.mark.parametrize(
+    "text, reworded, usable",
+    [
+        ("What is the third longest river?", "Which river comes third in length?", True),
+        ("What is the third longest river?", "What are the three longest rivers?", False),
+        ("Who was the first emperor?", "Could you list the initial rulers?", False),
+    ],
+)
+def test_a_rewording_keeps_its_place_in_line(text, reworded, usable):
+    assert (baseline.held_out(text, reworded, ["Nobody"]) == reworded) == usable
+
+
+def test_better_rewordings_replace_the_first_ones(tmp_path, monkeypatch):
+    monkeypatch.setattr(files, "RESULTS", tmp_path)
+    row = {"id": "a", "best": "x", "samples": ["x"], "reworded": "old?"}
+    files.write_jsonl(files.baseline_file("gemma"), [row])
+    assert files.load_baseline("gemma") == [row]
+    files.write_jsonl(files.rewordings_file(), [{"id": "a", "reworded": "new?"}])
+    assert files.load_baseline("gemma")[0]["reworded"] == "new?"
+
+
 def test_the_scoring_wording_is_never_trained_on():
     assert HELD_OUT not in WORDINGS
     rows = build_rows([Example("Who?", "Ann")], [])
@@ -74,37 +95,69 @@ def test_the_scoring_wording_is_never_trained_on():
 # Rehearsal
 
 
+def play(small, folder, arm="own", rounds=(3,), start=0):
+    """Its rounds and its answers, with a stop between each number of rounds."""
+    folder.mkdir()
+    path, answers = folder / "rounds.jsonl", folder / "answers.jsonl"
+    for until in rounds:
+        saved = files.read_jsonl(path) if path.exists() else []
+        Rehearsal(*small, start).play(arm, until, path, answers, saved)
+    return [{**row, "seconds": 0} for row in files.read_jsonl(path)], files.read_jsonl(answers)
+
+
 def test_a_stopped_rehearsal_ends_up_the_same(small, tmp_path):
-    def play(path, *stops):
-        for rounds in stops:
-            saved = files.read_jsonl(path) if path.exists() else []
-            Rehearsal(*small).play("own", 0, rounds, path, saved)
-        return [{**row, "seconds": 0} for row in files.read_jsonl(path)]
-
-    straight = play(tmp_path / "a.jsonl", 4)
-    stopped = play(tmp_path / "b.jsonl", 2, 4)
+    straight = play(small, tmp_path / "a", rounds=(4,))
+    stopped = play(small, tmp_path / "b", rounds=(2, 4))
     assert straight == stopped
-    assert [r["asked"] for r in straight] == [10, 20, 30, 40]
+    assert [r["asked"] for r in straight[0]] == [10, 20, 30, 40]
 
 
-@pytest.mark.parametrize("arm", ["own", "random", "cheater"])
-def test_every_arm_only_asks_new_questions_from_the_pool(small, tmp_path, arm):
-    Rehearsal(*small).play(arm, 1, 3, tmp_path / "r.jsonl", [])
-    picked = [i for r in files.read_jsonl(tmp_path / "r.jsonl") for i in r["picked"]]
+@pytest.mark.parametrize("arm", ["own", "random", "unknown"])
+def test_every_arm_only_asks_new_questions_from_its_own_pool(small, tmp_path, arm):
+    rows, _ = play(small, tmp_path / "a", arm, start=1)
+    picked = [i for r in rows for i in r["picked"]]
     assert len(set(picked)) == 30
-    assert set(picked) <= set(small[2]["pool"])
+    assert set(picked) <= set(small[2]["starts"][1])
 
 
-def test_the_cheater_only_asks_what_it_gets_wrong(small):
-    rehearsal = Rehearsal(*small)
-    picked = rehearsal.pick("cheater", 0, 1, [], None)
+def test_the_unknown_arm_only_asks_what_it_gets_wrong(small):
+    rehearsal = Rehearsal(*small, 0)
+    picked, _ = rehearsal.pick("unknown", 1, [], None)
     assert not any(rehearsal.before[i] for i in picked)
 
 
-def test_about_a_fifth_of_the_lessons_can_be_wrong(small):
+def test_the_saved_answers_are_enough_to_work_out_every_number_again(small, tmp_path):
+    _, facts, _ = small
+    rows, answers = play(small, tmp_path / "a")
+    rehearsal = Rehearsal(*small, 0)
+    asked = []
+    for row, line in zip(rows, answers, strict=True):
+        asked += row["picked"]
+        again = rehearsal.measure(rehearsal.mark(line["said"]), asked)
+        assert again == {name: row[name] for name in again}
+        assert set(row["picked"]) <= line["doubt"].keys()
+    assert row["gaps"] == sum(not rehearsal.before[i] for i in asked)
+
+
+def test_practice_teaches_nothing_new_and_takes_as_long(small):
     brain, facts, sets = small
-    rehearsal = Rehearsal(brain, facts, sets, wrong=0.2)
-    wrong = sum(rehearsal.taught(0, i) != f.gold[0] for i, f in facts.items())
+    seen = []
+    brain.train = lambda rows, folder, settings: (
+        seen.append(rows),
+        FakeBrain.train(brain, rows, folder, settings),
+    )
+    rehearsal = Rehearsal(*small, 0)
+    rehearsal.practice(20)
+    rehearsal.train(sets["starts"][0][:20])
+    assert len(seen[0]) == len(seen[1])
+    replay = {facts[i].text for i in sets["replay"]}
+    assert all(any(text in row.text for text in replay) for row in seen[0][:50])
+
+
+def test_about_a_fifth_of_the_lessons_can_be_wrong(small):
+    _, facts, _ = small
+    rehearsal = Rehearsal(*small, 0, wrong=0.2)
+    wrong = sum(rehearsal.taught(i) != f.gold[0] for i, f in facts.items())
     assert 0.15 < wrong / len(facts) < 0.25
 
 
@@ -137,19 +190,22 @@ def test_the_winner_learns_enough_and_forgets_least():
 # Checks
 
 
-def rows(own, random, lost=1, known_lost=0):
+def rows(own, rival, lost=1, known_lost=0):
+    """What each start learned from 100 gaps, for its own picks and for the other two arms."""
     return [
         {
             "arm": arm,
             "start": start,
             "asked": 100,
-            "gained": gained + lost,
+            "gaps": 100 if arm != "random" else 60,
+            "gaps_learned": learned,
+            "gained": learned,
             "lost": lost,
             "known_lost": known_lost,
             "known_total": 100,
         }
-        for arm, nets in (("own", own), ("random", random))
-        for start, gained in enumerate(nets)
+        for arm, each in (("own", own), ("random", rival), ("unknown", rival))
+        for start, learned in enumerate(each)
     ]
 
 
@@ -160,15 +216,26 @@ def test_the_range_matches_a_worked_example():
 
 
 @pytest.mark.parametrize(
-    "own, random, verdict",
+    "own, unknown, verdict",
     [
-        ([30, 31, 32], [20, 21, 20], "its own picks taught it more"),
-        ([30, 10, 25], [20, 21, 20], "no clear benefit"),
-        ([20, 21, 20], [30, 31, 32], "random picks taught it more"),
+        ([90, 91, 92], [80, 81, 80], "its own picks taught it more"),
+        ([80, 81, 80], [90, 91, 92], "its own picks taught it less"),
+        ([90, 91, 90], [89, 91, 90], "no difference that matters"),
+        ([90, 60, 85], [80, 81, 80], "can't tell"),
+        ([83, 84, 85], [80, 81, 82], "no difference that matters"),  # real, but under 5
     ],
 )
-def test_verdicts(own, random, verdict):
-    assert checks.check_benefit(checks.last_rounds(rows(own, random)))["verdict"] == verdict
+def test_verdicts(own, unknown, verdict):
+    found = checks.check_benefit(checks.last_rounds(rows(own, unknown)), smallest=5)
+    assert found["learned_per_100_gaps"]["verdict"] == verdict
+    assert found["gaps_per_100_asked"]["difference"] == 40
+
+
+def test_the_real_rehearsal_waits_for_the_smallest_win(monkeypatch):
+    monkeypatch.setattr("sys.argv", ["rehearse", "--brain", "gemma"])
+    if checks.SMALLEST_WIN is None:
+        with pytest.raises(SystemExit, match="smallest win"):
+            rehearse.main()
 
 
 def test_damage_rules():
@@ -178,8 +245,7 @@ def test_damage_rules():
 
     assert passes(known_lost=5)
     assert not passes(known_lost=6)
-    losing = checks.last_rounds(rows([-3, -3], [5, 5]))
-    assert not checks.check_damage(list(losing["own"].values()))["passes"]
+    assert not passes(lost=8)
 
 
 # Export
@@ -257,4 +323,15 @@ def test_trying_out_training_stays_away_from_the_pool(small):
     _, facts, sets = small
     wrong, right = try_training.line_up(facts)
     used = {f.id for f in wrong[:20] + right[:50]}
-    assert not used & (set(sets["pool"]) | set(sets["tune"]) | set(sets["known"]))
+    assert not used & set(sets["tune"] + sets["known"])
+
+
+# Rewording
+
+
+def test_a_rewording_has_to_pass_both_checks():
+    texts = ["Who wrote Emma?", "Who wrote Dune?", "Who wrote Heidi?"]
+    written = ["Emma was written by whom?", "What is a good book?", "Whose book is Heidi?"]
+    replies = iter([written, ["Yes.", "yes", "No"]])
+    result = reword.reword(lambda prompts, length: next(replies), texts, [["A"], ["B"], ["C"]])
+    assert result == [written[0], HELD_OUT.format(q=texts[1]), HELD_OUT.format(q=texts[2])]

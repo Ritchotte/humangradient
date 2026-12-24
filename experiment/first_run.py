@@ -67,7 +67,7 @@ def check_baseline(
     if empty > len(rows) * 0.02:
         problems.append(f"{empty} answers were empty")
 
-    # The sets need 280 it gets right, and then 300 more it knows well.
+    # The sets need 300 it knows well, and about 250 more it gets right.
     solid = [
         ok and sum(is_right(s, gold[r["id"]]) for s in r["samples"]) >= 0.9 * len(r["samples"])
         for r, ok in zip(rows, right, strict=True)
@@ -169,8 +169,7 @@ def main() -> None:
         time_one.show(seconds, args.dollars_per_second)
         if args.brain == "gemma":
             show_memory()
-        long_steps = seconds["baseline"] + seconds["tune"] + seconds["rehearsal"]
-        if long_steps * args.dollars_per_second > MOST_DOLLARS:
+        if sum(seconds.values()) * args.dollars_per_second > MOST_DOLLARS:
             problems.append(f"the long steps would cost over ${MOST_DOLLARS}")
 
     print("\nSTOP: " + "; ".join(problems) if problems else "\nGO ON: nothing here says stop.")

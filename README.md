@@ -90,11 +90,11 @@ compare two versions of the code. They don't say what a real server can do. The 
 ## The chart
 
 It isn't here yet, because the real run hasn't happened. It will show net facts gained against
-questions asked, for the model's own picks, for random picks, and for a cheater that only asks what
-it really gets wrong.
+questions asked, for the model's own picks, for random picks, and for random picks from only the things
+it gets wrong. That last one is the fair rival, because its own picks nearly always find a gap.
 
 I wrote down [what counts as failure](experiment/FAILURE_RULES.md) before running the real model. If
-its own picks are no better than random ones, that's what I'll publish.
+its own picks teach it no better than random gaps, that's what I'll publish.
 
 ## Choices and trade-offs
 
@@ -122,6 +122,13 @@ its own picks are no better than random ones, that's what I'll publish.
   answer. Now they answer questions that might get picked later, and those answers wait until then.
 - "Two people agree" used to accept an answer inside a longer one. So "Paris" and "definitely not
   Paris, it is Lyon" agreed on the second one. Now the longer answer has to end the same way.
+- My first real test asked 200 questions, and I'd have picked the first 200 in the file. They're sorted
+  by topic, so nearly all of them were about movies.
+- The model rewords each question itself, so I can score it on a sentence it never trained on. In a
+  check of 60, at least ten had changed the question. Now a bigger model writes them, and then checks
+  they still ask the same thing.
+- The untrained model gave different answers after training than before, with the same weights. The
+  likely cause is that the library switched to faster GPU code when training started. Now it can't.
 - The model can't tell when it's sure and wrong. Uncertainty misses those by design, so the site
   counts them and shows a few after their round.
 
@@ -134,6 +141,7 @@ call this open code and open weights, not fully open source.
   2022), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - The model is Gemma 3 1B, provided under and subject to the
   [Gemma Terms of Use](https://ai.google.dev/gemma/terms). It isn't in this repository.
+- The questions get reworded by [Qwen3 8B](https://huggingface.co/Qwen/Qwen3-8B), under Apache 2.0.
 - The view inside uses
   [Gemma Scope 2](https://www.lesswrong.com/posts/YQro5LyYjDzZrBCdb/announcing-gemma-scope-2) from
   Google DeepMind, with labels from [Neuronpedia](https://www.neuronpedia.org).
