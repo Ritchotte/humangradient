@@ -29,8 +29,16 @@ questions of about the same length. That way a difference isn't just "songs are 
 An AI checks every question first and looks up the answers. It doesn't see which group a question is in
 or what the small model said. A question goes if the listed answer is wrong, out of date, or isn't the
 only one. Then I read the ones it couldn't settle, plus 20 random ones to check its work, and I'll report
-how many of those 20 I disagreed with. If one of a pair goes, both go. A pair also
-goes if either question has no good rewording to test with.
+how many of those 20 I disagreed with.
+
+The check can also correct the listed answers, or add other forms of them. Short forms only count when
+they're the whole answer, so "Harris" is right for Kamala Harris and "Ed Harris" isn't. If the model turns
+out to have been right, it wasn't a mistake, and the question goes.
+
+If one of a pair goes, both go. A pair also goes if either question has no good rewording to test with.
+If fewer than 60 pairs are left, I draw more with the same rule and the same random order, starting where
+the first draw stopped, and they get the same check. That only happens before any training. I report how
+many questions each group lost.
 
 ## The training
 

@@ -35,10 +35,16 @@ PASSES, REPEATS = (1, 2, 3), 3
 SMALLEST_DIFFERENCE = 15  # in 100
 
 
+def marked_right(answer: str, fact: Fact) -> bool:
+    """also_right only counts when it's the whole answer. "Harris" is fine for Kamala
+    Harris, but "Ed Harris" isn't."""
+    return is_right(answer, fact.gold) or clean(answer) in map(clean, fact.also_right)
+
+
 def usable_mistake(fact: Fact) -> bool:
     said = clean(fact.best)
     return not (
-        any(is_right(answer, fact.gold) for answer in [fact.best, *fact.samples])
+        any(marked_right(answer, fact) for answer in [fact.best, *fact.samples])
         or is_near_miss(fact.best, fact.gold)
         or is_dont_know(fact.best)
         or f" {said} " in f" {clean(fact.text)} "
@@ -67,20 +73,24 @@ def make_pairs(facts: list[Fact], count: int, seed=0) -> list[dict[str, str]]:
     return pairs
 
 
-def pick(brain: str) -> None:
-    facts, sheet = files.load_facts(brain), sheet_file(brain)
-    if sheet.exists():
-        raise SystemExit(f"{sheet} is there already. Delete it first if you really want new pairs.")
+def pick(brain: str, count: int) -> None:
+    """Pairs up to this many. Asking for more later keeps the first ones and adds a sheet."""
+    facts, old = files.load_facts(brain), files.load_mistake_pairs(brain)
     copies = near_copies({f.id: f.text for f in facts.values()}, files.load_gold())
-    pairs = make_pairs([f for f in facts.values() if f.id not in copies], PAIRS_TO_READ)
+    pairs = make_pairs([f for f in facts.values() if f.id not in copies], count)
+    if pairs[: len(old)] != old or len(pairs) == len(old):
+        raise SystemExit(f"There are {len(old)} pairs already, and this wouldn't add to them.")
+    sheet = files.DATA / f"mistakes-to-read-{brain}-from-{len(old) + 1}.csv"
+    # Without a good rewording it can't be tested, so there's no point checking it.
+    to_check = [
+        pair
+        for pair in pairs[len(old) :]
+        if all(is_real_rewording(facts[id].reworded) for id in pair.values())
+    ]
+    write_sheet(facts, to_check, sheet)
     pairs_path = files.mistake_pairs_file(brain)
     pairs_path.write_text(json.dumps(pairs, indent=1), encoding="utf-8")
-    write_sheet(facts, pairs, sheet)
-    print(f"Paired {len(pairs)}. Now check {sheet} and fill in keep.")
-
-
-def sheet_file(brain: str) -> Path:
-    return files.DATA / f"mistakes-to-read-{brain}.csv"
+    print(f"Paired {len(pairs)}, {len(to_check)} new ones to check. Fill in keep in {sheet}.")
 
 
 def write_sheet(facts: dict[str, Fact], pairs: list[dict[str, str]], path: Path) -> None:
@@ -89,24 +99,49 @@ def write_sheet(facts: dict[str, Fact], pairs: list[dict[str, str]], path: Path)
     random.Random(1).shuffle(ids)
     with open(path, "w", encoding="utf-8", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(["id", "question", "right_answers", "keep"])
+        writer.writerow(["id", "question", "right_answers", "also_right", "keep"])
         for id in ids:
-            fact = facts[id]
-            writer.writerow([id, fact.text, " / ".join(fact.gold), ""])
+            writer.writerow([id, facts[id].text, " / ".join(facts[id].gold), "", ""])
 
 
-def kept_pairs(brain: str, facts: dict[str, Fact]) -> list[dict[str, str]]:
-    """Both questions got a yes, and both have a real rewording to test with."""
-    with open(sheet_file(brain), encoding="utf-8", newline="") as f:
-        keep = {row["id"]: row["keep"].strip().lower() for row in csv.DictReader(f)}
+def read_sheets(brain: str, facts: dict[str, Fact]) -> tuple[dict[str, Fact], set[str]]:
+    """The facts with the sheets' corrected answers, and which questions got a yes."""
+    rows = []
+    for path in sorted(files.DATA.glob(f"mistakes-to-read-{brain}-*.csv")):
+        with open(path, encoding="utf-8", newline="") as f:
+            rows += list(csv.DictReader(f))
+    keep = {row["id"]: row["keep"].strip().lower() for row in rows}
     unread = [id for id, word in keep.items() if word not in ("yes", "no")]
     if unread:
-        raise SystemExit(f"{len(unread)} questions in the sheet don't have a yes or no yet.")
-    pairs = json.loads(files.mistake_pairs_file(brain).read_text(encoding="utf-8"))
+        raise SystemExit(f"{len(unread)} questions in the sheets don't have a yes or no yet.")
+
+    def answers(cell: str) -> list[str]:
+        return [answer.strip() for answer in cell.split(" / ") if answer.strip()]
+
+    corrected = {
+        row["id"]: replace(
+            facts[row["id"]],
+            gold=answers(row["right_answers"]),
+            also_right=answers(row["also_right"]),
+        )
+        for row in rows
+        if row["id"] in facts
+    }
+    return facts | corrected, {id for id, word in keep.items() if word == "yes"}
+
+
+def kept_pairs(brain: str, facts: dict[str, Fact], yes: set[str]) -> list[dict[str, str]]:
+    """Both got a yes, are still mistakes, and have a real rewording to test with."""
 
     def good(id: str) -> bool:
-        return keep[id] == "yes" and id in facts and is_real_rewording(facts[id].reworded)
+        return (
+            id in yes
+            and id in facts
+            and usable_mistake(facts[id])
+            and is_real_rewording(facts[id].reworded)
+        )
 
+    pairs = files.load_mistake_pairs(brain)
     kept = [pair for pair in pairs if all(good(id) for id in pair.values())]
     print(f"{len(kept)} of {len(pairs)} pairs are left")
     return kept
@@ -160,7 +195,7 @@ def run(brain: Brain, facts: dict[str, Fact], sets: dict, pairs: list, path: Pat
                             "tries": tries,
                         },
                     )
-                    right = sum(is_right(said[i], facts[id].gold) for i, id in enumerate(ids))
+                    right = sum(marked_right(said[i], facts[id]) for i, id in enumerate(ids))
                     print(
                         f"repeat {repeat}, block {number}, {group}, {passes} passes: "
                         f"fixed {right} of {len(ids)}",
@@ -171,7 +206,7 @@ def run(brain: Brain, facts: dict[str, Fact], sets: dict, pairs: list, path: Pat
 
 def results(facts: dict[str, Fact], known: list[str], pairs: list, rows: list[dict]) -> dict:
     def right(row: dict, id: str) -> bool:
-        return is_right(row["said"][id], facts[id].gold)
+        return marked_right(row["said"][id], facts[id])
 
     before = next(r for r in rows if r["group"] == "before")
     counted = [p for p in pairs if not any(right(before, id) for id in p.values())]
@@ -239,14 +274,16 @@ def main() -> None:
     )
     parser.add_argument("step", choices=["pick", "run", "report"])
     parser.add_argument("--brain", choices=["fake", "gemma"], default="fake")
+    parser.add_argument("--pairs", type=int, default=PAIRS_TO_READ, help="for pick")
     args = parser.parse_args()
     if args.step == "pick":
-        pick(args.brain)
+        pick(args.brain, args.pairs)
         return
     if args.brain == "gemma" and not files.rewordings_file().exists():
         raise SystemExit("Get good rewordings first: python -m experiment.reword")
     facts, sets = files.load_facts(args.brain), files.load_sets(args.brain)
-    pairs, path = kept_pairs(args.brain, facts), files.mistakes_file(args.brain)
+    facts, yes = read_sheets(args.brain, facts)
+    pairs, path = kept_pairs(args.brain, facts, yes), files.mistakes_file(args.brain)
     if args.step == "run":
         if len(pairs) < PAIRS_NEEDED:
             print(f"Careful: the plan needs {PAIRS_NEEDED} pairs.")

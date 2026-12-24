@@ -245,7 +245,7 @@ def split(brain: str, size: int) -> None:
     # The check questions have known answers and are never taught.
     dropped |= {q["id"] for q in files.load_checks()}
     # The other experiment has its own questions. See CONFIDENT_MISTAKES.md.
-    dropped |= files.load_mistake_ids(brain)
+    dropped |= {id for pair in files.load_mistake_pairs(brain) for id in pair.values()}
 
     said = {r["id"]: r for r in baseline}
     copies = near_copies({id: questions[id].text for id in said}, gold)

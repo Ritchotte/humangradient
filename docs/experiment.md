@@ -55,6 +55,12 @@ set on Dec 24, 2026, before any of them were written. An AI reads a random 100 o
 different right answer, asks for something else, or gives the answer away. If more than 3 of the 100 are
 bad, I don't use any of them.
 
+It kept a rewording for 3,643 of the 4,715 questions. In a first batch of 64 the check on names and numbers
+threw out good ones over spelling, like "Tupac's" for "Tupac", so I fixed that and the instructions
+before the full run. Then two AIs read the same 100 separately. One marked 2 as bad, and the other marked
+those 2 and one more. That's 3, right at the limit. So about 3 in 100 of the rest are probably bad too,
+and it could be as many as 9. The three are left out.
+
 ## Uncertainty
 
 I ask each question ten times at temperature 1 (top-p 0.9, top-k 50) and group answers that mean the

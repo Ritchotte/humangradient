@@ -1,7 +1,7 @@
 """Where things are saved, and how to read and write them."""
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from brain.interface import Question
@@ -56,10 +56,9 @@ def mistake_pairs_file(brain: str) -> Path:
     return DATA / f"mistake-pairs-{brain}.json"
 
 
-def load_mistake_ids(brain: str) -> set[str]:
+def load_mistake_pairs(brain: str) -> list[dict[str, str]]:
     path = mistake_pairs_file(brain)
-    pairs = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
-    return {id for pair in pairs for id in pair.values()}
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
 
 
 def mistakes_file(brain: str) -> Path:
@@ -104,6 +103,7 @@ class Fact:
     reworded: str
     best: str
     samples: list[str]
+    also_right: list[str] = field(default_factory=list)  # only the confident-mistake test has these
 
 
 def load_baseline(brain: str) -> list[dict]:
