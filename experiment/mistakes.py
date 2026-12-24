@@ -4,7 +4,7 @@ python -m experiment.mistakes pick --brain gemma      pair them up and write the
 python -m experiment.mistakes run --brain gemma       teach them, needs a GPU
 python -m experiment.mistakes report --brain gemma
 
-In between, I put yes or no in the sheet's keep column.
+In between, every question in the sheet gets a yes or no in the keep column.
 """
 
 import argparse
@@ -76,7 +76,7 @@ def pick(brain: str) -> None:
     pairs_path = files.mistake_pairs_file(brain)
     pairs_path.write_text(json.dumps(pairs, indent=1), encoding="utf-8")
     write_sheet(facts, pairs, sheet)
-    print(f"Paired {len(pairs)}. Now read {sheet} and fill in keep.")
+    print(f"Paired {len(pairs)}. Now check {sheet} and fill in keep.")
 
 
 def sheet_file(brain: str) -> Path:
@@ -96,7 +96,7 @@ def write_sheet(facts: dict[str, Fact], pairs: list[dict[str, str]], path: Path)
 
 
 def kept_pairs(brain: str, facts: dict[str, Fact]) -> list[dict[str, str]]:
-    """Both questions got a yes from me, and both have a real rewording to test with."""
+    """Both questions got a yes, and both have a real rewording to test with."""
     with open(sheet_file(brain), encoding="utf-8", newline="") as f:
         keep = {row["id"]: row["keep"].strip().lower() for row in csv.DictReader(f)}
     unread = [id for id, word in keep.items() if word not in ("yes", "no")]

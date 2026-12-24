@@ -26,8 +26,10 @@ The questions in the two groups aren't used anywhere else in the project.
 Every sure mistake gets a partner from the unsure ones: the same topic, and right answers and
 questions of about the same length. That way a difference isn't just "songs are harder than cities".
 
-I read every question without seeing which group it's in or what the model said. I drop it if the right
-answer looks wrong, out of date, or isn't the only one. If one of a pair goes, both go. A pair also
+An AI checks every question first and looks up the answers. It doesn't see which group a question is in
+or what the small model said. A question goes if the listed answer is wrong, out of date, or isn't the
+only one. Then I read the ones it couldn't settle, plus 20 random ones to check its work, and I'll report
+how many of those 20 I disagreed with. If one of a pair goes, both go. A pair also
 goes if either question has no good rewording to test with.
 
 ## The training
@@ -56,7 +58,7 @@ questions were still wrong in that rewording before training.
 - **No difference that matters:** the whole range is between -15 and 15.
 - **Can't tell:** anything else. That's a result too, and I'd report it that way.
 
-I need at least 60 pairs after the reading. If a pair's difference varies by about 0.42, which is a guess,
+I need at least 60 pairs after that. If a pair's difference varies by about 0.42, which is a guess,
 60 pairs give a range of about 11 either way, and an 80% chance of catching a real difference of 15. The
 sheet has 100 pairs. In a first check of 60 questions about one in six looked doubtful, and that would cost
 about a third of the pairs.
