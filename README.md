@@ -125,11 +125,6 @@ its own picks are no better than random ones, that's what I'll publish.
 - The model can't tell when it's sure and wrong. Uncertainty misses those by design, so the site
   counts them and shows a few after their round.
 
-## How I built it
-
-I used AI coding tools, and they wrote most of the code. I chose the project, decide what goes in
-it, and answer for how it works.
-
 ## Credits and license
 
 My code is under [Apache 2.0](LICENSE). The model has open weights under Google's own terms, so I'd
