@@ -1,0 +1,241 @@
+"""The real model: Gemma 3 1B, instruction tuned, through Hugging Face.
+
+Try it on a few questions before any long run:
+
+    python -m brain.gemma "Who wrote Pride and Prejudice?"
+"""
+
+import sys
+import zlib
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+
+import torch
+from peft import LoraConfig, PeftModel, get_peft_model
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+from brain.interface import Brain, Example, Features, Settings
+
+MODEL = "google/gemma-3-1b-it"
+
+# "Best guess" is there so it shows doubt by changing its answer, which I can
+# measure. "Full name" is there so "Bush" doesn't get marked wrong.
+PROMPT = """Answer the question with only the answer and no explanation. \
+Give the full name of any person. If you are not sure, give your best guess.
+
+Question: {question}"""
+
+REWORD = """Rewrite this question in different words. Keep every name and number. \
+Reply with only the new question.
+
+{question}"""
+
+IGNORE = -100  # PyTorch skips these positions when it works out the loss
+
+
+class GemmaBrain(Brain):
+    name = "gemma"
+
+    def __init__(self, model: str = MODEL, device: str | None = None, batch: int | None = None):
+        self.device = device or best_device()
+        self.batch = batch or (32 if self.device == "cuda" else 8)
+        # Padding goes on the left so every prompt in a batch ends at the same
+        # place, right where the answer starts.
+        self.tokenizer = AutoTokenizer.from_pretrained(model, padding_side="left")
+        # bfloat16 halves the memory, to about 2 GB. Plain float16 has been
+        # reported to give empty answers with Gemma 3.
+        dtype = torch.float32 if self.device == "cpu" else torch.bfloat16
+        self.model = AutoModelForCausalLM.from_pretrained(model, dtype=dtype)
+        self.model.to(self.device).eval()
+
+    # Asking
+
+    def answer(self, texts: list[str], adapter: Path | None = None) -> list[str]:
+        return self._ask(PROMPT, texts, adapter)
+
+    def reword(self, texts: list[str]) -> list[str]:
+        return self._ask(REWORD, texts, None, length=64)
+
+    def sample(self, texts: list[str], n: int, adapter: Path | None = None) -> list[list[str]]:
+        # These are the settings from the semantic entropy paper.
+        flat = self._ask(
+            PROMPT,
+            texts,
+            adapter,
+            num_return_sequences=n,
+            do_sample=True,
+            temperature=1.0,
+            top_p=0.9,
+            top_k=50,
+        )
+        return [flat[i : i + n] for i in range(0, len(flat), n)]
+
+    def _ask(
+        self, prompt: str, texts: list[str], adapter: Path | None, length: int = 24, **settings
+    ) -> list[str]:
+        settings.setdefault("do_sample", False)
+        answers: list[str] = []
+        with self._adapter(adapter) as model, torch.inference_mode():
+            for i in range(0, len(texts), self.batch):
+                group = texts[i : i + self.batch]
+                # The same questions always get the same random numbers, so a run
+                # can be repeated, or stopped and picked up again.
+                torch.manual_seed(zlib.crc32("\n".join(group).encode()))
+                inputs = self._tokens([prompt.format(question=text) for text in group])
+                output = model.generate(**inputs, max_new_tokens=length, **settings)
+                # generate() hands back prompt + answer, so cut the prompt off.
+                new = output[:, inputs["input_ids"].shape[1] :]
+                decoded = self.tokenizer.batch_decode(new, skip_special_tokens=True)
+                answers += [first_line(text) for text in decoded]
+        return answers
+
+    def _tokens(self, prompts: list[str]):
+        return self.tokenizer.apply_chat_template(
+            [[{"role": "user", "content": prompt}] for prompt in prompts],
+            add_generation_prompt=True,
+            padding=True,
+            return_dict=True,
+            return_tensors="pt",
+        ).to(self.device)
+
+    @contextmanager
+    def _adapter(self, folder: Path | None) -> Iterator[torch.nn.Module]:
+        """The model with an add-on attached, taken off again afterwards."""
+        if folder is None:
+            yield self.model
+            return
+        attached = PeftModel.from_pretrained(self.model, str(folder)).eval()
+        try:
+            yield attached
+        finally:
+            self.model = attached.unload()
+
+    # Training
+
+    def train(self, rows: list[Example], folder: Path, settings: Settings) -> None:
+        """Plain LoRA. The original model stays frozen and only the add-on learns."""
+        # The seed comes from the rows. So the same lessons always train the same
+        # way, and different lessons don't all share one lucky or unlucky start.
+        torch.manual_seed(zlib.crc32(repr(rows).encode()))
+        config = LoraConfig(
+            r=settings.rank,
+            lora_alpha=2 * settings.rank,
+            # The MLP layers, where facts seem to be stored more than in attention.
+            target_modules=["gate_proj", "up_proj", "down_proj"],
+            task_type="CAUSAL_LM",
+        )
+        model = get_peft_model(self.model, config)
+        try:
+            self._fit(model, rows, settings)
+            model.save_pretrained(str(folder))
+        finally:
+            self.model = model.unload().eval()
+
+    def _fit(self, model: torch.nn.Module, rows: list[Example], settings: Settings) -> None:
+        learning = [p for p in model.parameters() if p.requires_grad]
+        for p in learning:
+            p.data = p.data.float()  # tiny updates get rounded away in bfloat16
+        optimizer = torch.optim.AdamW(learning, lr=settings.learning_rate, weight_decay=0.0)
+        examples = [self._example(row) for row in rows]
+        model.train()
+        for _ in range(settings.passes):
+            order = torch.randperm(len(examples)).tolist()
+            for i in range(0, len(order), 16):
+                batch = self._pad([examples[j] for j in order[i : i + 16]])
+                loss = model(**batch).loss
+                loss.backward()
+                torch.nn.utils.clip_grad_norm_(learning, 1.0)
+                optimizer.step()
+                optimizer.zero_grad()
+
+    def _example(self, row: Example) -> tuple[list[int], list[int]]:
+        """The tokens, and which of them to learn from: the answer, not the question."""
+        prompt = self._tokens([PROMPT.format(question=row.text)])["input_ids"][0].tolist()
+        answer = self.tokenizer.encode(row.answer + "<end_of_turn>", add_special_tokens=False)
+        return prompt + answer, [IGNORE] * len(prompt) + answer
+
+    def _pad(self, batch: list[tuple[list[int], list[int]]]) -> dict[str, torch.Tensor]:
+        longest = max(len(tokens) for tokens, _ in batch)
+
+        def pad(rows: list[list[int]], value: int) -> torch.Tensor:
+            return torch.tensor(
+                [row + [value] * (longest - len(row)) for row in rows], device=self.device
+            )
+
+        return {
+            "input_ids": pad([tokens for tokens, _ in batch], self.tokenizer.pad_token_id),
+            "labels": pad([labels for _, labels in batch], IGNORE),
+            "attention_mask": pad([[1] * len(tokens) for tokens, _ in batch], 0),
+        }
+
+    # Looking inside
+
+    def features(self, texts: list[str], adapter: Path | None = None) -> Features:
+        from brain.scope import active_features, load_scopes
+
+        if not hasattr(self, "scopes"):
+            self.scopes = load_scopes(self.device)
+        return active_features(self, self.scopes, texts, adapter)
+
+    def activations(
+        self, texts: list[str], layers: list[int], adapter: Path | None = None
+    ) -> dict[int, torch.Tensor]:
+        """What comes out of these layers at the last token of each question."""
+        # Every prompt ends with the same few tokens that hand over to the model.
+        # The question's own last token is just before those.
+        ending = "<end_of_turn>\n<start_of_turn>model\n"
+        place = -1 - len(self.tokenizer.encode(ending, add_special_tokens=False))
+        found: dict[int, list[torch.Tensor]] = {layer: [] for layer in layers}
+
+        def keep(layer: int):
+            def hook(module, inputs, output):
+                hidden = output[0] if isinstance(output, tuple) else output
+                found[layer].append(hidden[:, place].float())
+
+            return hook
+
+        hooks = [
+            self.model.model.layers[layer].register_forward_hook(keep(layer)) for layer in layers
+        ]
+        try:
+            with self._adapter(adapter) as model, torch.inference_mode():
+                for i in range(0, len(texts), self.batch):
+                    group = [PROMPT.format(question=t) for t in texts[i : i + self.batch]]
+                    model(**self._tokens(group))
+        finally:
+            for hook in hooks:
+                hook.remove()
+        return {layer: torch.cat(parts) for layer, parts in found.items()}
+
+
+def best_device() -> str:
+    if torch.cuda.is_available():
+        return "cuda"
+    if torch.backends.mps.is_available():  # the GPU in an Apple silicon Mac
+        return "mps"
+    return "cpu"
+
+
+def first_line(text: str) -> str:
+    """Small models like to add bold text or an explanation. Keep the answer."""
+    lines = text.strip().splitlines()
+    return lines[0].replace("**", "").strip() if lines else ""
+
+
+if __name__ == "__main__":
+    questions = sys.argv[1:]
+    if not questions:
+        sys.exit('Usage: python -m brain.gemma "Who wrote Pride and Prejudice?"')
+    brain = GemmaBrain()
+    print(f"Running on {brain.device}")
+    for question, best, tries, reworded in zip(
+        questions,
+        brain.answer(questions),
+        brain.sample(questions, 10),
+        brain.reword(questions),
+        strict=True,
+    ):
+        print(
+            f"\n{question}\n  best answer: {best}\n  ten tries:   {tries}\n  reworded:    {reworded}"
+        )

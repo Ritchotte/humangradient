@@ -1,0 +1,110 @@
+"""Filtering the dataset, the three sets, and stopping halfway through a run."""
+
+import json
+
+import pytest
+
+from brain.answers import is_right
+from brain.fake import FakeBrain
+from brain.interface import Question
+from experiment import baseline
+from experiment.build_pool import make_sets, why_not
+
+
+def pretend_brain(questions, gold):
+    """Knows the first 1,200 of 2,000."""
+    return FakeBrain(
+        {q.text: gold[q.id][0] for q in questions[:1200]}, [gold[q.id][0] for q in questions]
+    )
+
+
+def row(question, answer="Peter Jackson", type="generic", kind="entity"):
+    return {
+        "question": question,
+        "complexityType": type,
+        "answer": {
+            "answerType": kind,
+            "mention": answer,
+            "answer": [{"name": "Q1", "label": {"en": answer}}],
+        },
+    }
+
+
+@pytest.mark.parametrize(
+    "example, reason",
+    [
+        (row("Who directed the first Lord of the Rings movie?"), None),
+        (row("Who is the 39th president?", "Jimmy Carter"), None),
+        (row("Who is the governor of New Jersey?", "Phil Murphy"), "job that changes hands"),
+        (row("Who is the current mayor of Paris?"), "dated wording"),
+        (row("Are there five Twilight books?", type="yesno"), "question type"),
+        (row("How many moons does Mars have?", kind="numerical"), "not one named answer"),
+        (row("What is the first Twilight movie?", "Twilight"), "answer is in the question"),
+        (row("What is the full title?", "x" * 61), "answer too long"),
+    ],
+)
+def test_filter(example, reason):
+    assert why_not(example) == reason
+
+
+@pytest.fixture
+def world():
+    """2,000 made-up questions and a pretend model's answers to them."""
+    questions = [Question(f"q{i:04}", f"question {i}", "books") for i in range(2000)]
+    gold = {q.id: [f"answer number {i}"] for i, q in enumerate(questions)}
+    brain = pretend_brain(questions, gold)
+    texts = [q.text for q in questions]
+    rows = [
+        {"id": q.id, "best": best, "samples": tries}
+        for q, best, tries in zip(questions, brain.answer(texts), brain.sample(texts, 10))
+    ]
+    return questions, gold, brain, rows
+
+
+def test_sets_have_the_right_size_and_never_overlap(world):
+    _, gold, _, rows = world
+    sets = make_sets(rows, gold, dropped=set())
+    assert [len(sets[s]) for s in ("pool", "tune", "known")] == [500, 200, 300]
+    assert len(sets["replay"]) == 500
+    assert len(set(sum(sets.values(), []))) == 1500
+    best = {r["id"]: r["best"] for r in rows}
+    assert sum(is_right(best[i], gold[i]) for i in sets["pool"]) == 200
+
+
+def test_pool_size_is_a_setting(world):
+    _, gold, _, rows = world
+    assert len(make_sets(rows, gold, set(), pool_size=100)["pool"]) == 100
+
+
+def test_dropping_a_question_only_replaces_that_question(world):
+    _, gold, _, rows = world
+    before = set(make_sets(rows, gold, set())["pool"])
+    bad = min(before)
+    after = set(make_sets(rows, gold, {bad})["pool"])
+    assert before - after == {bad}
+    assert len(after - before) == 1
+
+
+def test_a_small_baseline_stops_with_a_clear_message(world):
+    _, gold, _, rows = world
+    with pytest.raises(SystemExit, match="only"):
+        make_sets(rows[:300], gold, set())
+
+
+def test_a_stopped_run_picks_up_where_it_left_off(world, tmp_path):
+    questions, gold, brain, _ = world
+    path = tmp_path / "baseline.jsonl"
+    baseline.run(brain, questions[:20], gold, path)
+    baseline.run(brain, questions[:50], gold, path)
+    saved = [json.loads(line)["id"] for line in path.read_text().splitlines()]
+    assert saved == [q.id for q in questions[:50]]
+
+
+def test_the_model_never_sees_a_right_answer():
+    assert set(Question.__dataclass_fields__) == {"id", "text", "category"}
+
+
+def test_fake_brain_is_repeatable(world):
+    questions, _, brain, _ = world
+    again = FakeBrain(brain.knows, brain.guesses)
+    assert brain.choose(questions, k=2) == again.choose(questions, k=2)

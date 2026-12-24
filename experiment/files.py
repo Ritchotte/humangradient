@@ -1,0 +1,116 @@
+"""Where things are saved, and how to read and write them."""
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+
+from brain.interface import Question
+
+DATA = Path("data")  # downloaded or built, not in git
+RESULTS = Path("results")  # every run, good and bad
+
+MINTAKA = DATA / "mintaka_train.json"
+QUESTIONS = DATA / "questions.jsonl"  # no right answers in this one
+GOLD = DATA / "gold_answers.jsonl"
+DROPPED = Path("experiment/dropped.csv")
+ADAPTERS = DATA / "adapters"
+DEMO = Path("api/data/demo.json")
+CHECKS = DATA / "checks.json"  # not in git, see load_checks()
+
+
+# The brain's name is in these file names so pretend results can never be
+# mixed up with real ones.
+def baseline_file(brain: str) -> Path:
+    return RESULTS / f"baseline-{brain}.jsonl"
+
+
+def pool_file(brain: str) -> Path:
+    return DATA / f"pool-{brain}.json"
+
+
+def review_file(brain: str) -> Path:
+    return DATA / f"review-{brain}.csv"
+
+
+def rehearsal_file(brain: str, start: int, wrong: float = 0) -> Path:
+    """One file for each start, so several machines can each do one."""
+    noisy = f"-wrong{round(wrong * 100)}" if wrong else ""
+    return RESULTS / f"rehearsal-{brain}{noisy}" / f"start-{start}.jsonl"
+
+
+def load_rehearsal(brain: str, wrong: float = 0) -> list[dict]:
+    folder = rehearsal_file(brain, 0, wrong).parent
+    return [row for file in sorted(folder.glob("start-*.jsonl")) for row in read_jsonl(file)]
+
+
+def settings_file(brain: str) -> Path:
+    return RESULTS / f"settings-{brain}.json"
+
+
+def checks_file(brain: str) -> Path:
+    return RESULTS / f"checks-{brain}.json"
+
+
+def read_jsonl(path: Path) -> list[dict]:
+    with open(path, encoding="utf-8") as f:
+        return [json.loads(line) for line in f]
+
+
+def write_jsonl(path: Path, rows: list[dict]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.writelines(json.dumps(row, ensure_ascii=False) + "\n" for row in rows)
+
+
+def load_questions() -> list[Question]:
+    return [Question(**row) for row in read_jsonl(QUESTIONS)]
+
+
+def load_gold() -> dict[str, list[str]]:
+    return {row["id"]: row["answers"] for row in read_jsonl(GOLD)}
+
+
+@dataclass(frozen=True)
+class Fact:
+    """Everything known about one question, joined from the three files."""
+
+    id: str
+    text: str
+    category: str
+    gold: list[str]
+    reworded: str
+    best: str
+    samples: list[str]
+
+
+def load_facts(brain: str) -> dict[str, Fact]:
+    gold = load_gold()
+    asked = {row["id"]: row for row in read_jsonl(baseline_file(brain))}
+    return {
+        q.id: Fact(
+            q.id,
+            q.text,
+            q.category,
+            gold[q.id],
+            asked[q.id]["reworded"],
+            asked[q.id]["best"],
+            asked[q.id]["samples"],
+        )
+        for q in load_questions()
+        if q.id in asked
+    }
+
+
+def load_sets(brain: str) -> dict[str, list[str]]:
+    return json.loads(pool_file(brain).read_text(encoding="utf-8"))
+
+
+def load_checks() -> list[dict]:
+    """The easy questions used to spot people who aren't trying.
+
+    The demo's are in this repository for anyone to read, so the public run needs
+    its own in data/checks.json, written the same way.
+    """
+    file = CHECKS if CHECKS.exists() else DEMO
+    questions = json.loads(file.read_text(encoding="utf-8"))["questions"]
+    return [q for q in questions if q["set"] == "check"]

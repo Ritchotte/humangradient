@@ -1,0 +1,26 @@
+# Downloaded questions, trained add-ons and backups. All of it can be made again
+# or shouldn't be public.
+/data/
+/backups/
+
+.env
+.env.*
+!.env.example
+
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+node_modules/
+/web/dist/
+/web/test-results/
+/web/playwright-report/
+.vercel/
+
+# Runs of the pretend model. They only show that the code works.
+/results/*-fake*
+
+.DS_Store

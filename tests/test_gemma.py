@@ -1,0 +1,141 @@
+"""Runs the real model code on a tiny Gemma 3 with random weights.
+
+It talks nonsense, but it goes through the same loading, padding and
+generating as the real one. So this checks my code and not Gemma's answers.
+Skipped when PyTorch isn't installed.
+"""
+
+import pytest
+
+torch = pytest.importorskip("torch")
+transformers = pytest.importorskip("transformers")
+
+from brain.gemma import GemmaBrain, first_line
+from brain.interface import Example, Settings
+
+CHAT = (
+    "{{ bos_token }}{% for m in messages %}<start_of_turn>{{ m['role'] }}\n"
+    "{{ m['content'] }}<end_of_turn>\n{% endfor %}"
+    "{% if add_generation_prompt %}<start_of_turn>model\n{% endif %}"
+)
+
+
+@pytest.fixture(scope="session")
+def tiny_model(tmp_path_factory):
+    from tokenizers import Tokenizer, decoders, models, pre_tokenizers
+
+    folder = str(tmp_path_factory.mktemp("tiny-gemma"))
+    special = ["<pad>", "<eos>", "<bos>", "<unk>", "<start_of_turn>", "<end_of_turn>"]
+    letters = sorted(pre_tokenizers.ByteLevel.alphabet())
+    vocab = {token: i for i, token in enumerate(special + letters)}
+    raw = Tokenizer(models.BPE(vocab=vocab, merges=[], unk_token="<unk>"))
+    raw.pre_tokenizer = pre_tokenizers.ByteLevel(add_prefix_space=False)
+    raw.decoder = decoders.ByteLevel()
+    tokenizer = transformers.PreTrainedTokenizerFast(
+        tokenizer_object=raw,
+        pad_token="<pad>",
+        eos_token="<eos>",
+        bos_token="<bos>",
+        unk_token="<unk>",
+        additional_special_tokens=["<start_of_turn>", "<end_of_turn>"],
+    )
+    tokenizer.chat_template = CHAT
+    tokenizer.save_pretrained(folder)
+
+    torch.manual_seed(0)
+    config = transformers.Gemma3TextConfig(
+        vocab_size=len(vocab),
+        hidden_size=64,
+        intermediate_size=256,
+        num_hidden_layers=2,
+        num_attention_heads=2,
+        num_key_value_heads=1,
+        head_dim=16,
+        # Bigger random numbers than usual. With tiny ones the frozen output layer
+        # can hardly tell letters apart, and no training could fix that.
+        initializer_range=0.12,
+        pad_token_id=0,
+        eos_token_id=1,
+        bos_token_id=2,
+    )
+    transformers.Gemma3ForCausalLM(config).save_pretrained(folder)
+    return folder
+
+
+@pytest.fixture(scope="session")
+def tiny_gemma(tiny_model):
+    return GemmaBrain(tiny_model, device="cpu")
+
+
+def test_answers_dont_depend_on_who_else_is_in_the_batch(tiny_gemma):
+    """Catches padding mistakes, which give wrong answers without any error."""
+    texts = ["Short?", "A much longer question about something else entirely?"]
+    assert tiny_gemma.answer(texts) == [tiny_gemma.answer([t])[0] for t in texts]
+
+
+def test_samples_vary_and_can_be_repeated(tiny_gemma):
+    first = tiny_gemma.sample(["One?", "Two?"], 5)
+    assert [len(tries) for tries in first] == [5, 5]
+    assert len(set(first[0])) > 1
+    assert first == tiny_gemma.sample(["One?", "Two?"], 5)
+
+
+def test_first_line():
+    assert first_line("**Dune**\n\nIt came out in 2021.") == "Dune"
+    assert first_line("  \n ") == ""
+
+
+LESSON = [Example("Who?", "Kim")] * 16
+STRONG = Settings(learning_rate=1e-2, passes=40)
+
+
+@pytest.fixture(scope="session")
+def trained(tiny_gemma, tmp_path_factory):
+    before = tiny_gemma.answer(["Who?"])
+    folder = tmp_path_factory.mktemp("adapter")
+    tiny_gemma.train(LESSON, folder, STRONG)
+    return before, folder
+
+
+def test_training_teaches_an_answer(tiny_gemma, trained):
+    """One fact only. This model's attention is random, so it can't tell questions apart.
+
+    It still proves that training and answering line up: same prompt, same
+    padding, and it learned to stop after the answer.
+    """
+    before, folder = trained
+    assert before != ["Kim"]
+    assert tiny_gemma.answer(["Who?"], folder) == ["Kim"]
+
+
+def test_the_original_model_is_untouched(tiny_gemma, trained):
+    before, folder = trained
+    tiny_gemma.answer(["Who?"], folder)  # attach and detach once
+    assert tiny_gemma.answer(["Who?"]) == before
+
+
+def test_only_the_answer_is_learned_from(tiny_gemma):
+    tokens, labels = tiny_gemma._example(Example("Who?", "Kim"))
+    learned = [t for t in labels if t != -100]
+    assert tiny_gemma.tokenizer.decode(learned) == "Kim<end_of_turn>"
+    assert len(tokens) == len(labels)
+
+
+def test_reads_activity_at_the_questions_last_token(tiny_gemma):
+    """Same question alone and padded in a batch has to give the same numbers."""
+    alone = tiny_gemma.activations(["Who?"], [0, 1])
+    batch = tiny_gemma.activations(["A much longer question than that one?", "Who?"], [0, 1])
+    for layer in (0, 1):
+        assert torch.allclose(alone[layer][0], batch[layer][1], atol=1e-4)
+
+
+def test_scope_turns_off_anything_under_its_threshold(tiny_gemma, trained):
+    from brain.scope import Scope, active_features
+
+    torch.manual_seed(1)
+    scope = Scope(torch.randn(64, 50), torch.zeros(50), torch.full((50,), 0.5), torch.randn(50, 64))
+    on = scope.encode(torch.randn(4, 64))
+    assert ((on == 0) | (on > 0.5)).all()
+    before = active_features(tiny_gemma, {1: scope}, ["Who?"], None)
+    after = active_features(tiny_gemma, {1: scope}, ["Who?"], trained[1])
+    assert before and before != after

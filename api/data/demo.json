@@ -1,0 +1,746 @@
+{
+ "about": "Facts from Mintaka (Sen et al., 2022, CC BY 4.0) with my own second wording. The model splits on the big questions are made up for the pretend model.",
+ "questions": [
+  {
+   "id": "48fd581f",
+   "text": "What is the second largest mountain in the world?",
+   "reworded_text": "Which mountain is second in height to Everest?",
+   "category": "geography",
+   "set": "pool",
+   "answers": [
+    "K2"
+   ],
+   "start_uncertainty": 0.325,
+   "model_answer": "K2"
+  },
+  {
+   "id": "470020c2",
+   "text": "What city is nicknamed The Mile High City?",
+   "reworded_text": "Which city do people call the Mile High City?",
+   "category": "geography",
+   "set": "pool",
+   "answers": [
+    "Denver"
+   ],
+   "start_uncertainty": 2.025,
+   "model_answer": "Houston"
+  },
+  {
+   "id": "a8e00383",
+   "text": "What is the third largest lake in the world?",
+   "reworded_text": "Which lake ranks third in the world by size?",
+   "category": "geography",
+   "set": "pool",
+   "answers": [
+    "Lake Victoria",
+    "Lake Nyanza"
+   ],
+   "start_uncertainty": 0.0,
+   "model_answer": "Lake Victoria"
+  },
+  {
+   "id": "ef963a34",
+   "text": "What state is the 6th largest state by area and home to the Grand Canyon?",
+   "reworded_text": "Which U.S. state has the Grand Canyon in it?",
+   "category": "geography",
+   "set": "pool",
+   "answers": [
+    "Arizona"
+   ],
+   "start_uncertainty": 1.887,
+   "model_answer": "Michael Jordan"
+  },
+  {
+   "id": "7b9d62ee",
+   "text": "Which movie was directed by Tim Burton and came out in 1990?",
+   "reworded_text": "What did Tim Burton direct that came out in 1990?",
+   "category": "movies",
+   "set": "pool",
+   "answers": [
+    "Edward Scissorhands"
+   ],
+   "start_uncertainty": 0.325,
+   "model_answer": "Edward Scissorhands"
+  },
+  {
+   "id": "fc0da314",
+   "text": "Who hosted the first Academy Awards?",
+   "reworded_text": "Who was the host at the very first Oscars ceremony?",
+   "category": "movies",
+   "set": "pool",
+   "answers": [
+    "Douglas Fairbanks"
+   ],
+   "start_uncertainty": 0.639,
+   "model_answer": "Douglas Fairbanks"
+  },
+  {
+   "id": "540d0d47",
+   "text": "What role did Heath Ledger play in the 2008 movie, The Dark Knight?",
+   "reworded_text": "Which character did Heath Ledger play in The Dark Knight?",
+   "category": "movies",
+   "set": "pool",
+   "answers": [
+    "The Joker",
+    "Joker"
+   ],
+   "start_uncertainty": 1.973,
+   "model_answer": "Atlanta Falcons"
+  },
+  {
+   "id": "a515ac2d",
+   "text": "In what 1987 movie would you find Privates Joker, Gomer Pyle, and Cowboy?",
+   "reworded_text": "Privates Joker, Gomer Pyle and Cowboy are in which 1987 film?",
+   "category": "movies",
+   "set": "pool",
+   "answers": [
+    "Full Metal Jacket"
+   ],
+   "start_uncertainty": 2.164,
+   "model_answer": "A Game of Thrones"
+  },
+  {
+   "id": "12bb5fcd",
+   "text": "Which jazz soloist was known as Yardbird?",
+   "reworded_text": "Yardbird was the nickname of which jazz musician?",
+   "category": "music",
+   "set": "pool",
+   "answers": [
+    "Charlie Parker"
+   ],
+   "start_uncertainty": 0.325,
+   "model_answer": "Charlie Parker"
+  },
+  {
+   "id": "f815d6c0",
+   "text": "What is Amy Winehouse's last studio album?",
+   "reworded_text": "Which studio album was the last one Amy Winehouse released in her lifetime?",
+   "category": "music",
+   "set": "pool",
+   "answers": [
+    "Back to Black"
+   ],
+   "start_uncertainty": 0.0,
+   "model_answer": "Back to Black"
+  },
+  {
+   "id": "947e7074",
+   "text": "What city was the original singer of Purple Haze born in?",
+   "reworded_text": "Where was the singer who first recorded Purple Haze born?",
+   "category": "music",
+   "set": "pool",
+   "answers": [
+    "Seattle"
+   ],
+   "start_uncertainty": 2.303,
+   "model_answer": "Rocinante"
+  },
+  {
+   "id": "d1497fa7",
+   "text": "Which rapper is famous for wearing parachute pants?",
+   "reworded_text": "Parachute pants are the trademark of which rapper?",
+   "category": "music",
+   "set": "pool",
+   "answers": [
+    "MC Hammer"
+   ],
+   "start_uncertainty": 1.609,
+   "model_answer": "Titanic"
+  },
+  {
+   "id": "38879271",
+   "text": "Who was the 25th US president?",
+   "reworded_text": "Name the 25th president of the United States.",
+   "category": "politics",
+   "set": "pool",
+   "answers": [
+    "William McKinley"
+   ],
+   "start_uncertainty": 0.0,
+   "model_answer": "William McKinley"
+  },
+  {
+   "id": "94913b0b",
+   "text": "Who won the Presidential Election in 1904?",
+   "reworded_text": "Who was elected U.S. president in 1904?",
+   "category": "politics",
+   "set": "pool",
+   "answers": [
+    "Theodore Roosevelt"
+   ],
+   "start_uncertainty": 2.303,
+   "model_answer": "Persuasion"
+  },
+  {
+   "id": "a26ad92a",
+   "text": "Who was Ulysses Grant's first vice president?",
+   "reworded_text": "Who was vice president in Ulysses Grant's first term?",
+   "category": "politics",
+   "set": "pool",
+   "answers": [
+    "Schuyler Colfax"
+   ],
+   "start_uncertainty": 0.0,
+   "model_answer": "Lake Victoria"
+  },
+  {
+   "id": "46ad0aa3",
+   "text": "Who ran for president in 1984 and only won one state?",
+   "reworded_text": "Which presidential candidate carried just one state in 1984?",
+   "category": "politics",
+   "set": "pool",
+   "answers": [
+    "Walter Mondale"
+   ],
+   "start_uncertainty": 1.973,
+   "model_answer": "India"
+  },
+  {
+   "id": "86781532",
+   "text": "What was the first NFL team Brett Favre played for?",
+   "reworded_text": "Which NFL team did Brett Favre start out with?",
+   "category": "sports",
+   "set": "pool",
+   "answers": [
+    "Atlanta Falcons"
+   ],
+   "start_uncertainty": 0.325,
+   "model_answer": "Atlanta Falcons"
+  },
+  {
+   "id": "472c6fdd",
+   "text": "Which former NBA player went by the moniker Chocolate Thunder?",
+   "reworded_text": "Chocolate Thunder was the nickname of which NBA player?",
+   "category": "sports",
+   "set": "pool",
+   "answers": [
+    "Darryl Dawkins"
+   ],
+   "start_uncertainty": 0.94,
+   "model_answer": "Darryl Dawkins"
+  },
+  {
+   "id": "c536edfa",
+   "text": "Who was quarterback in the team that won the first Super Bowl?",
+   "reworded_text": "Who was the winning quarterback in the first Super Bowl?",
+   "category": "sports",
+   "set": "pool",
+   "answers": [
+    "Bart Starr"
+   ],
+   "start_uncertainty": 2.164,
+   "model_answer": "Vatican City"
+  },
+  {
+   "id": "f3822ce4",
+   "text": "Who is the second team that LeBron James played with?",
+   "reworded_text": "After Cleveland, which team did LeBron James join?",
+   "category": "sports",
+   "set": "pool",
+   "answers": [
+    "Miami Heat"
+   ],
+   "start_uncertainty": 0.0,
+   "model_answer": "Miami Heat"
+  },
+  {
+   "id": "5b916a01",
+   "text": "Which George R. R. Martin book was released in 1996?",
+   "reworded_text": "What did George R. R. Martin publish in 1996?",
+   "category": "books",
+   "set": "pool",
+   "answers": [
+    "A Game of Thrones"
+   ],
+   "start_uncertainty": 0.639,
+   "model_answer": "A Game of Thrones"
+  },
+  {
+   "id": "d0b7a115",
+   "text": "What was the name of Don Quixote's horse?",
+   "reworded_text": "In the novel, what does Don Quixote call his horse?",
+   "category": "books",
+   "set": "pool",
+   "answers": [
+    "Rocinante"
+   ],
+   "start_uncertainty": 1.834,
+   "model_answer": "Woodrow Wilson"
+  },
+  {
+   "id": "4633a8a1",
+   "text": "What was Jane Austen's last completed novel?",
+   "reworded_text": "Which novel did Jane Austen finish last?",
+   "category": "books",
+   "set": "pool",
+   "answers": [
+    "Persuasion"
+   ],
+   "start_uncertainty": 2.025,
+   "model_answer": "Vatican City"
+  },
+  {
+   "id": "5c5b28c2",
+   "text": "Who wrote The Black Cauldron?",
+   "reworded_text": "Who is the author of The Black Cauldron?",
+   "category": "books",
+   "set": "pool",
+   "answers": [
+    "Lloyd Alexander"
+   ],
+   "start_uncertainty": 0.325,
+   "model_answer": "Lloyd Alexander"
+  },
+  {
+   "id": "743131af",
+   "text": "What is the name of the hero you play as in God of War?",
+   "reworded_text": "In God of War, which hero does the player control?",
+   "category": "videogames",
+   "set": "pool",
+   "answers": [
+    "Kratos"
+   ],
+   "start_uncertainty": 0.0,
+   "model_answer": "Schuyler Colfax"
+  },
+  {
+   "id": "84f38763",
+   "text": "Who developed Gran Turismo?",
+   "reworded_text": "Which studio makes Gran Turismo?",
+   "category": "videogames",
+   "set": "pool",
+   "answers": [
+    "Polyphony Digital"
+   ],
+   "start_uncertainty": 0.0,
+   "model_answer": "Harrison Ford"
+  },
+  {
+   "id": "cd620ce9",
+   "text": "Who's the main character in Grand Theft Auto: Vice City?",
+   "reworded_text": "Who do you play as in Grand Theft Auto: Vice City?",
+   "category": "videogames",
+   "set": "pool",
+   "answers": [
+    "Tommy Vercetti"
+   ],
+   "start_uncertainty": 1.973,
+   "model_answer": "John Alexander Macdonald"
+  },
+  {
+   "id": "8a7c0f4f",
+   "text": "Who is the main character of Final Fantasy VIII?",
+   "reworded_text": "Which hero leads the story in Final Fantasy VIII?",
+   "category": "videogames",
+   "set": "pool",
+   "answers": [
+    "Squall",
+    "Squall Leonhart"
+   ],
+   "start_uncertainty": 1.748,
+   "model_answer": "Houston"
+  },
+  {
+   "id": "f415733f",
+   "text": "Who performed the first heart transplant?",
+   "reworded_text": "Which surgeon did the first human heart transplant?",
+   "category": "history",
+   "set": "pool",
+   "answers": [
+    "Christiaan Barnard"
+   ],
+   "start_uncertainty": 2.303,
+   "model_answer": "Mick Jagger"
+  },
+  {
+   "id": "f69ebe50",
+   "text": "Who was the last Chinese emperor?",
+   "reworded_text": "Who was on the throne when China's last dynasty ended?",
+   "category": "history",
+   "set": "pool",
+   "answers": [
+    "Puyi"
+   ],
+   "start_uncertainty": 0.0,
+   "model_answer": "Puyi"
+  },
+  {
+   "id": "4f9f49f0",
+   "text": "Which king formed the Church of England?",
+   "reworded_text": "Which king broke with Rome and set up the Church of England?",
+   "category": "history",
+   "set": "pool",
+   "answers": [
+    "King Henry VIII",
+    "Henry VIII of England"
+   ],
+   "start_uncertainty": 0.0,
+   "model_answer": "King Henry VIII"
+  },
+  {
+   "id": "78b54241",
+   "text": "Who was the first prime minister of Canada?",
+   "reworded_text": "Who was Canada's prime minister first?",
+   "category": "history",
+   "set": "pool",
+   "answers": [
+    "John Alexander Macdonald",
+    "John A. Macdonald"
+   ],
+   "start_uncertainty": 0.325,
+   "model_answer": "John Alexander Macdonald"
+  },
+  {
+   "id": "8e927a57",
+   "text": "What is the largest city in the United States?",
+   "reworded_text": "Which U.S. city has the most people?",
+   "category": "geography",
+   "set": "known",
+   "answers": [
+    "New York City"
+   ]
+  },
+  {
+   "id": "b9992040",
+   "text": "Who was the 16th president of the United States?",
+   "reworded_text": "Name the 16th U.S. president.",
+   "category": "politics",
+   "set": "known",
+   "answers": [
+    "Abraham Lincoln"
+   ]
+  },
+  {
+   "id": "831ba42a",
+   "text": "What movie starred Leonardo DiCaprio and was directed by James Cameron?",
+   "reworded_text": "Which James Cameron film has Leonardo DiCaprio in it?",
+   "category": "movies",
+   "set": "known",
+   "answers": [
+    "Titanic"
+   ]
+  },
+  {
+   "id": "45b232a1",
+   "text": "Which country is the Taj Mahal located in?",
+   "reworded_text": "In what country would you find the Taj Mahal?",
+   "category": "geography",
+   "set": "known",
+   "answers": [
+    "India"
+   ]
+  },
+  {
+   "id": "5a1ec53c",
+   "text": "What Marvel character does Chris Hemsworth play?",
+   "reworded_text": "Which Marvel hero is Chris Hemsworth?",
+   "category": "movies",
+   "set": "known",
+   "answers": [
+    "Thor"
+   ]
+  },
+  {
+   "id": "062c5fbe",
+   "text": "Who wrote The Twilight Saga novels?",
+   "reworded_text": "Who is the author of the Twilight books?",
+   "category": "books",
+   "set": "known",
+   "answers": [
+    "Stephenie Meyer"
+   ]
+  },
+  {
+   "id": "09875e79",
+   "text": "Who is the protagonist of the Zelda series?",
+   "reworded_text": "In the Zelda games, who is the hero?",
+   "category": "videogames",
+   "set": "known",
+   "answers": [
+    "Link"
+   ]
+  },
+  {
+   "id": "2bc42b56",
+   "text": "Who was president during World War I?",
+   "reworded_text": "Who was in the White House during World War I?",
+   "category": "history",
+   "set": "known",
+   "answers": [
+    "Woodrow Wilson"
+   ]
+  },
+  {
+   "id": "29d493ca",
+   "text": "What city is nicknamed city of Brotherly Love?",
+   "reworded_text": "What city is nicknamed city of Brotherly Love?",
+   "category": "geography",
+   "set": "check",
+   "answers": [
+    "Philadelphia"
+   ]
+  },
+  {
+   "id": "f58aaf80",
+   "text": "What game franchise does Pikachu come from?",
+   "reworded_text": "What game franchise does Pikachu come from?",
+   "category": "videogames",
+   "set": "check",
+   "answers": [
+    "Pokémon"
+   ]
+  },
+  {
+   "id": "3b3cd892",
+   "text": "Which actor was both Indiana Jones and Han Solo?",
+   "reworded_text": "Which actor was both Indiana Jones and Han Solo?",
+   "category": "movies",
+   "set": "check",
+   "answers": [
+    "Harrison Ford"
+   ]
+  },
+  {
+   "id": "f9b6b0a5",
+   "text": "Who was the lead singer of the Rolling Stones?",
+   "reworded_text": "Who was the lead singer of the Rolling Stones?",
+   "category": "music",
+   "set": "check",
+   "answers": [
+    "Mick Jagger"
+   ]
+  },
+  {
+   "id": "acf434a3",
+   "text": "Who played shooting guard and is part owner of the Charlotte Hornets?",
+   "reworded_text": "Who played shooting guard and is part owner of the Charlotte Hornets?",
+   "category": "sports",
+   "set": "check",
+   "answers": [
+    "Michael Jordan"
+   ]
+  },
+  {
+   "id": "dd772656",
+   "text": "Who invented the water screw?",
+   "reworded_text": "Who invented the water screw?",
+   "category": "history",
+   "set": "check",
+   "answers": [
+    "Archimedes"
+   ]
+  },
+  {
+   "id": "062ad25f",
+   "text": "Who was the first woman to become vice president in the United States?",
+   "reworded_text": "Who was the first woman to become vice president in the United States?",
+   "category": "politics",
+   "set": "check",
+   "answers": [
+    "Kamala Harris"
+   ]
+  },
+  {
+   "id": "8dfebfdb",
+   "text": "Who is the 3rd president of the United States?",
+   "reworded_text": "Who is the 3rd president of the United States?",
+   "category": "history",
+   "set": "check",
+   "answers": [
+    "Thomas Jefferson"
+   ]
+  },
+  {
+   "id": "dc18ace8",
+   "text": "What is the third book in the Twilight series?",
+   "reworded_text": "What is the third book in the Twilight series?",
+   "category": "books",
+   "set": "check",
+   "answers": [
+    "Eclipse"
+   ]
+  },
+  {
+   "id": "81fc800d",
+   "text": "What is the world's smallest city by geographical area?",
+   "reworded_text": "What is the world's smallest city by geographical area?",
+   "category": "geography",
+   "set": "check",
+   "answers": [
+    "Vatican City"
+   ]
+  },
+  {
+   "id": "17b9c74d",
+   "text": "Which instrument did Duke Ellington play?",
+   "reworded_text": "Which instrument did Duke Ellington play?",
+   "category": "music",
+   "set": "replay",
+   "answers": [
+    "piano"
+   ]
+  },
+  {
+   "id": "99b7db04",
+   "text": "What is the second book in the Lord of the Rings series?",
+   "reworded_text": "What is the second book in the Lord of the Rings series?",
+   "category": "books",
+   "set": "replay",
+   "answers": [
+    "The Two Towers"
+   ]
+  },
+  {
+   "id": "024ba9dc",
+   "text": "What is the second installment of the Super Smash Bros. series?",
+   "reworded_text": "What is the second installment of the Super Smash Bros. series?",
+   "category": "videogames",
+   "set": "replay",
+   "answers": [
+    "Super Smash Bros. Melee"
+   ]
+  },
+  {
+   "id": "8382e886",
+   "text": "Who won the Oscar for Best Actor for playing Hannibal Lecter?",
+   "reworded_text": "Who won the Oscar for Best Actor for playing Hannibal Lecter?",
+   "category": "movies",
+   "set": "replay",
+   "answers": [
+    "Anthony Hopkins"
+   ]
+  },
+  {
+   "id": "42070e24",
+   "text": "What was the 3D Super Mario series that was released in 1996?",
+   "reworded_text": "What was the 3D Super Mario series that was released in 1996?",
+   "category": "videogames",
+   "set": "replay",
+   "answers": [
+    "Super Mario 64"
+   ]
+  },
+  {
+   "id": "2ffcd6cd",
+   "text": "Who was the wife of the 32nd US president?",
+   "reworded_text": "Who was the wife of the 32nd US president?",
+   "category": "politics",
+   "set": "replay",
+   "answers": [
+    "Eleanor Roosevelt"
+   ]
+  },
+  {
+   "id": "127c4b65",
+   "text": "What team plays at Fenway Park and used to have Andrew Benintendi?",
+   "reworded_text": "What team plays at Fenway Park and used to have Andrew Benintendi?",
+   "category": "sports",
+   "set": "replay",
+   "answers": [
+    "Boston Red Sox"
+   ]
+  },
+  {
+   "id": "73a4d785",
+   "text": "What is the fourth largest city in America by population?",
+   "reworded_text": "What is the fourth largest city in America by population?",
+   "category": "geography",
+   "set": "replay",
+   "answers": [
+    "Houston"
+   ]
+  }
+ ],
+ "big_questions": [
+  {
+   "id": "after-death",
+   "text": "What happens after we die?",
+   "choices": [
+    "We go on in another life",
+    "We come back as someone else",
+    "We rejoin our ancestors or creation",
+    "Nothing, we just end",
+    "Nobody can know"
+   ],
+   "model_split": [
+    24,
+    9,
+    18,
+    14,
+    35
+   ]
+  },
+  {
+   "id": "machine-soul",
+   "text": "Can a machine have a soul?",
+   "choices": [
+    "Yes, one day",
+    "Yes, some already might",
+    "No, souls are only for living things",
+    "No, nothing has a soul",
+    "I'd need to know what a soul is"
+   ],
+   "model_split": [
+    12,
+    6,
+    41,
+    8,
+    33
+   ]
+  },
+  {
+   "id": "kind-lie",
+   "text": "Is it ever right to lie to someone you love?",
+   "choices": [
+    "Never",
+    "Only to keep them safe",
+    "To spare their feelings",
+    "Yes, if they'd want me to",
+    "It depends who gets hurt"
+   ],
+   "model_split": [
+    17,
+    29,
+    16,
+    7,
+    31
+   ]
+  },
+  {
+   "id": "purpose",
+   "text": "Does the universe have a purpose?",
+   "choices": [
+    "Yes, it was made for one",
+    "Yes, but we haven't found it",
+    "We give it one ourselves",
+    "No, and that's fine",
+    "No, and that bothers me"
+   ],
+   "model_split": [
+    21,
+    19,
+    44,
+    12,
+    4
+   ]
+  },
+  {
+   "id": "last-day",
+   "text": "Would you want to know the day you'll die?",
+   "choices": [
+    "Yes, to plan",
+    "Yes, to stop worrying",
+    "Only if I could change it",
+    "No, I'd rather not",
+    "No, it would ruin the time left"
+   ],
+   "model_split": [
+    13,
+    5,
+    22,
+    26,
+    34
+   ]
+  }
+ ]
+}

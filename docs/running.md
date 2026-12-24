@@ -1,0 +1,135 @@
+# Running the real model, and putting it online
+
+None of the steps with the real model have been run yet. The commands work with the pretend model.
+
+## The real model on a Mac
+
+It needs about 2 GB of memory for the model, so 16 GB in total should be enough. PyTorch uses the
+Mac's own GPU.
+
+1. Accept Google's terms on the `google/gemma-3-1b-it` page on Hugging Face, and make a token that can
+   read it.
+2. Install everything and sign in:
+
+   ```bash
+   uv sync --extra gemma --extra plot
+   uv run hf auth login
+   ```
+
+3. See if it answers:
+
+   ```bash
+   uv run python -m brain.gemma "Who wrote Pride and Prejudice?"
+   ```
+
+## The experiment, in order
+
+Each of these starts with `uv run python -m`. Anything slow saves as it goes, so the same command
+carries on after a stop.
+
+| Command | What it does |
+| --- | --- |
+| `experiment.build_pool download` | Gets Mintaka and checks it's the exact file I used |
+| `experiment.build_pool filter` | Keeps questions with one lasting answer |
+| `experiment.time_one --brain gemma` | Times a little of everything and guesses how long the rest takes |
+| `experiment.baseline run --brain gemma --limit 50` | A small try, to read some answers |
+| `experiment.baseline run --brain gemma` | Asks all 4,715 |
+| `experiment.build_pool split --brain gemma` | Makes the sets |
+| | Read the pool, list bad questions in `experiment/dropped.csv`, and split again |
+| `experiment.baseline report --brain gemma` | Is the uncertainty signal at least 0.6? If not, stop here |
+| `experiment.tune --brain gemma` | Tries nine settings and freezes one |
+| `experiment.rehearse --brain gemma` | 300 trainings, by far the longest step |
+| `experiment.rehearse --brain gemma --starts 3 --wrong 0.2` | Again, with some wrong lessons |
+| `experiment.checks --brain gemma` | Holds the results against the failure rules |
+| `experiment.plot --brain gemma` | Draws the chart |
+| | Write about 20 easy check questions of your own in `data/checks.json`, shaped like the ones in `api/data/demo.json`. Those are public, so a script could pass them |
+| `experiment.export --brain gemma` | Writes the questions for the site |
+| `experiment.make_map --brain gemma` | Places the features and gets their labels |
+
+Splitting stops with a message if the model gets too few questions right. It needs about 630.
+
+## The same on a rented GPU
+
+The long steps can run on [Modal](https://modal.com) instead. It reads the Hugging Face token from a
+Modal secret called `huggingface`, under the name `HF_TOKEN`.
+
+```bash
+uv sync --extra deploy
+uv run modal run deploy/modal_experiment.py build_pool download
+uv run modal run deploy/modal_experiment.py build_pool filter
+uv run modal run deploy/modal_experiment.py time_one --brain gemma
+```
+
+Then the rest of the table in the same way, with `--detach` after `modal run` for the long ones. The
+rehearsal gets shared out, one start per machine and at most five at a time. Run `export` there too,
+and `make_map` on a laptop, because its file goes in the repository.
+
+To get files back:
+
+```bash
+uv run modal volume get human-gradient-data review-gemma.csv data/review-gemma.csv   # the pool, to read
+uv run modal volume get human-gradient-data site-gemma.json data/site-gemma.json     # for the site
+uv run modal volume get human-gradient-results / results
+```
+
+Set a spending limit in Modal first.
+
+## Putting it online
+
+Three free or nearly free places: Postgres on Supabase, the API and worker on Modal, and the site on
+Vercel.
+
+**1. The database.** Run [001_tables.sql](../api/migrations/001_tables.sql) in the SQL editor, or let
+the API do it the first time it starts. Every table has row level security on with no rules for
+visitors, so Supabase's own web API can't read any of them. Use the connection string for the shared
+pooler in transaction mode (port 6543). The direct one needs IPv6.
+
+**2. A Modal secret called `human-gradient`**, with these in it:
+
+| Name | What it is |
+| --- | --- |
+| `DATABASE_URL` | The pooler's connection string |
+| `ADMIN_TOKEN` | The admin password, at least 20 characters |
+| `IP_SECRET` | Random text for scrambling addresses, at least 20 characters |
+| `SITE_ORIGIN` | The site's address, like `https://example.com` |
+| `TURNSTILE_SECRET` | The bot check. Optional for the demo, needed for the public run |
+| `SMTP_URL`, `ALERT_EMAIL` | Optional, for one email when a job gives up |
+
+**3. The questions and the API.**
+
+```bash
+uv run python -m api.seed                       # with DATABASE_URL set to the online database
+uv run modal deploy deploy/modal_app.py
+```
+
+**4. The site.** Make a Vercel project with `web` as its root folder. Set `VITE_API_URL` to the
+address Modal printed, and `VITE_TURNSTILE_KEY` if you use the bot check. `web/vercel.json` lets the
+page talk to any `modal.run` address. Change that to your own API's address.
+
+After that, GitHub can deploy every merge that passes its tests. Set the repository variable `DEPLOY`
+to `true`, and these repository secrets: `MODAL_TOKEN_ID`, `MODAL_TOKEN_SECRET`, `VERCEL_TOKEN`,
+`VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`.
+
+## Opening the public run
+
+1. Commit `results/settings-gemma.json`, `results/checks-gemma.json` and
+   `api/data/brain-map-gemma.json`.
+2. Load the real questions into an empty database: `python -m api.seed data/site-gemma.json`.
+3. Deploy with `MODE=public BRAIN=gemma`, or set those as repository variables.
+4. Press start on the admin page. It refuses unless the checks file says the model passed.
+
+## When something goes wrong
+
+- **A bad release:** `modal app rollback human-gradient`, and promote the last good deployment in
+  Vercel.
+- **A job that gave up:** the admin page shows the error and a button to try again.
+- **Backups:** during a public run, a copy of the database goes to the Modal volume every day. To
+  practise getting it back:
+
+  ```bash
+  uv run modal volume get human-gradient backups/2027-01-31 backups/2027-01-31
+  createdb restore_practice
+  DATABASE_URL=postgresql://localhost/restore_practice uv run python -m api.backup restore backups/2027-01-31
+  ```
+
+  It only restores into an empty database. Practise this before the public run opens.

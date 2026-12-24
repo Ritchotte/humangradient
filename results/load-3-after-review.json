@@ -1,0 +1,28 @@
+{
+ "people": 200,
+ "requests": 3000,
+ "seconds": 17.8,
+ "requests_per_second": 169,
+ "milliseconds": {
+  "results page": {
+   "half under": 601,
+   "95% under": 786,
+   "slowest": 925
+  },
+  "next question": {
+   "half under": 1390,
+   "95% under": 1706,
+   "slowest": 1904
+  },
+  "answer": {
+   "half under": 1559,
+   "95% under": 1698,
+   "slowest": 1754
+  }
+ },
+ "replies": {
+  "answer 200": 1000,
+  "next question 200": 1000,
+  "results page 200": 1000
+ }
+}
