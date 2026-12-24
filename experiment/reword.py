@@ -26,7 +26,8 @@ BATCH = 64
 TO_READ, SEED = 100, 0
 
 WRITE = """Rewrite this trivia question so it asks for exactly the same thing in different words. \
-Keep every name, date, number and detail, and words like first or third. Fix the grammar if it's wrong. Don't answer it. \
+Copy every name, date and number exactly, and any word that says where something comes in a list. \
+Leave no detail out and add none. Fix the grammar if it's wrong. Don't answer it. \
 Reply with only the new question.
 
 {question}"""

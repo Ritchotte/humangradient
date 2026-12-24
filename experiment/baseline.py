@@ -21,6 +21,13 @@ from experiment import files
 
 SIGNAL_LIMIT = 0.6  # from FAILURE_RULES.md
 ORDINALS = set("first second third fourth fifth sixth seventh eighth ninth tenth last".split())
+SHORT_ORDINALS = dict(
+    zip(
+        "1st 2nd 3rd 4th 5th 6th 7th 8th 9th 10th".split(),
+        "first second third fourth fifth sixth seventh eighth ninth tenth".split(),
+        strict=True,
+    )
+)
 
 
 def load_brain(name: str) -> Brain:
@@ -40,22 +47,34 @@ def load_brain(name: str) -> Brain:
     )
 
 
+def same_spelling(text: str) -> str:
+    """So "Tupac's" counts as "Tupac", "USA" as "United States" and "4th" as "fourth"."""
+    text = re.sub(r"['’]s\b", "", text)
+    text = re.sub(r"\b(United States( of America)?|U\.?S\.?A?\b\.?)", "US", text)
+    return re.sub(r"\b\d+(st|nd|rd|th)\b", lambda m: SHORT_ORDINALS.get(m[0], m[0]), text)
+
+
+def order_and_numbers(text: str) -> set[str]:
+    return {w for w in text.split() if w in ORDINALS or any(c.isdigit() for c in w)}
+
+
 def held_out(text: str, reworded: str, gold: list[str]) -> str:
-    """The model's own rewording if it's usable, or a plain frame if it isn't.
+    """The rewording if it's usable, or a plain frame if it isn't.
 
     Scoring uses a wording that training never saw, or I'd only be testing its
     memory of one sentence.
     """
-    # Names and numbers have to survive. The first word is always a capital.
-    names = {clean(w) for w in re.findall(r"\b(?:[A-Z][\w'.-]*|\w*\d\w*)", text)[1:]} - {""}
-    # "The third longest river" isn't "a list of the three longest rivers".
-    names |= {word for word in clean(text).split() if word in ORDINALS}
-    new = clean(reworded)
+    text_now = same_spelling(text)
+    old, new = clean(text_now), clean(same_spelling(reworded))
+    # Names have to survive. The first word is always a capital.
+    names = {clean(w) for w in re.findall(r"\b[A-Z][\w'’.-]*", text_now)[1:]} - {""}
     usable = (
         reworded.endswith("?")
-        and new != clean(text)
+        and new != old
         and all(f" {name} " in f" {new} " for name in names)
-        and not any(contains(new, clean(answer)) for answer in gold)
+        # "The second longest river" isn't "the third longest" or "the three longest".
+        and order_and_numbers(new) == order_and_numbers(old)
+        and not any(contains(clean(reworded), clean(answer)) for answer in gold)
     )
     return reworded if usable else HELD_OUT.format(q=text)
 

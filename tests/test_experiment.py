@@ -72,6 +72,16 @@ def test_held_out_wording(reworded, usable):
         ("What is the third longest river?", "Which river comes third in length?", True),
         ("What is the third longest river?", "What are the three longest rivers?", False),
         ("Who was the first emperor?", "Could you list the initial rulers?", False),
+        ("Who was the 18th US president?", "Who was the third US president?", False),
+        ("Who was the 18th US president?", "Who was the United States' 18th president?", True),
+        (
+            "Who was the 30th president of the United States?",
+            "Who was the US's 30th president?",
+            True,
+        ),
+        ("What is Tupac's first album?", "What was the first album by Tupac?", True),
+        ("What is the 4th longest river?", "Which river is the fourth longest?", True),
+        ("Who led Peru?", "Who was the leader of Peru from 1921 to 1923?", False),
     ],
 )
 def test_a_rewording_keeps_its_place_in_line(text, reworded, usable):
