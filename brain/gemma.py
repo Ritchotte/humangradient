@@ -40,7 +40,7 @@ class GemmaBrain(Brain):
     def __init__(self, model: str = MODEL, device: str | None = None, batch: int | None = None):
         self.device = device or best_device()
         # How many answers it writes at once. An L4 has 24 GB, and this needs about half.
-        self.batch = batch or (320 if self.device == "cuda" else 80)
+        self.batch = batch or (240 if self.device == "cuda" else 80)
         # Padding goes on the left so every prompt in a batch ends at the same
         # place, right where the answer starts.
         self.tokenizer = AutoTokenizer.from_pretrained(model, padding_side="left")
@@ -146,7 +146,7 @@ class GemmaBrain(Brain):
             order = torch.randperm(len(examples)).tolist()
             for i in range(0, len(order), 16):
                 batch = self._pad([examples[j] for j in order[i : i + 16]])
-                loss = model(**batch).loss
+                loss = answer_loss(self.model, **batch)
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(learning, 1.0)
                 optimizer.step()
@@ -212,6 +212,19 @@ class GemmaBrain(Brain):
         return {layer: torch.cat(parts) for layer, parts in found.items()}
 
 
+def answer_loss(model, input_ids, labels, attention_mask) -> torch.Tensor:
+    """The usual loss, but it only scores the 262,144 possible tokens where an answer goes.
+
+    Scoring them for every token of the question too would be most of the work.
+    """
+    hidden = model.model(input_ids=input_ids, attention_mask=attention_mask).last_hidden_state
+    # The output at one token is the guess for the next, so the labels move by one.
+    hidden, labels = hidden[:, :-1], labels[:, 1:]
+    learn = labels != IGNORE
+    scores = model.lm_head(hidden[learn]).float()
+    return torch.nn.functional.cross_entropy(scores, labels[learn])
+
+
 def best_device() -> str:
     if torch.cuda.is_available():
         return "cuda"
@@ -223,7 +236,7 @@ def best_device() -> str:
 def first_line(text: str) -> str:
     """Small models like to add bold text or an explanation. Keep the answer."""
     lines = text.strip().splitlines()
-    return lines[0].replace("**", "").strip() if lines else ""
+    return lines[0].replace("**", "").strip("* ") if lines else ""
 
 
 if __name__ == "__main__":

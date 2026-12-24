@@ -11,7 +11,7 @@ from pathlib import Path
 from brain.interface import Brain, Example, Settings
 
 # Change this when a change to the training code should make old add-ons stale.
-CODE_VERSION = 1
+CODE_VERSION = 2
 
 
 # The same fact asked eight ways, so it learns the fact and not one sentence.

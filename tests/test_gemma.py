@@ -10,7 +10,7 @@ import pytest
 torch = pytest.importorskip("torch")
 transformers = pytest.importorskip("transformers")
 
-from brain.gemma import GemmaBrain, first_line
+from brain.gemma import GemmaBrain, answer_loss, first_line
 from brain.interface import Example, Settings
 
 CHAT = (
@@ -82,6 +82,8 @@ def test_samples_vary_and_can_be_repeated(tiny_gemma):
 
 def test_first_line():
     assert first_line("**Dune**\n\nIt came out in 2021.") == "Dune"
+    assert first_line("*   *The Bucket List*") == "The Bucket List"
+    assert first_line("M*A*S*H") == "M*A*S*H"
     assert first_line("  \n ") == ""
 
 
@@ -119,6 +121,14 @@ def test_only_the_answer_is_learned_from(tiny_gemma):
     learned = [t for t in labels if t != -100]
     assert tiny_gemma.tokenizer.decode(learned) == "Kim<end_of_turn>"
     assert len(tokens) == len(labels)
+
+
+def test_the_short_way_to_the_loss_gives_the_same_loss(tiny_gemma):
+    rows = [Example("Who?", "Kim"), Example("A longer question?", "Somebody else")]
+    batch = tiny_gemma._pad([tiny_gemma._example(row) for row in rows])
+    with torch.inference_mode():
+        usual = tiny_gemma.model(**batch).loss
+        assert torch.allclose(answer_loss(tiny_gemma.model, **batch), usual)
 
 
 def test_reads_activity_at_the_questions_last_token(tiny_gemma):

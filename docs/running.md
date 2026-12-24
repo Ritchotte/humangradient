@@ -33,6 +33,7 @@ carries on after a stop.
 | `experiment.build_pool filter` | Keeps questions with one lasting answer |
 | `experiment.first_run --brain gemma` | A few minutes with 200 questions, to see if the rest is worth it |
 | `experiment.baseline run --brain gemma` | Asks all 4,715 |
+| `experiment.try_training --brain gemma` | Looks for training that teaches without breaking what it knew |
 | `experiment.build_pool split --brain gemma` | Makes the sets |
 | | Read the pool, list bad questions in `experiment/dropped.csv`, and split again |
 | `experiment.baseline report --brain gemma` | Is the uncertainty signal at least 0.6? If not, stop here |

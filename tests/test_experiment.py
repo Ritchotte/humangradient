@@ -8,7 +8,7 @@ from brain.fake import FakeBrain
 from brain.interface import Example, Question, Settings
 from brain.training import HELD_OUT, WORDINGS, build_rows
 from brain.uncertainty import uncertainty
-from experiment import baseline, checks, files, first_run, tune
+from experiment import baseline, checks, files, first_run, try_training, tune
 from experiment.build_pool import make_sets
 from experiment.export import model_split, site_questions, which_choice
 from experiment.rehearse import Rehearsal
@@ -251,3 +251,10 @@ def test_the_first_run_says_why_it_stops(first, monkeypatch):
         brain, "train", lambda rows, folder, settings: FakeBrain.train(brain, [], folder, settings)
     )
     assert "only learned" in first_run.check_teaching(brain, questions, rows, gold)[0]
+
+
+def test_trying_out_training_stays_away_from_the_pool(small):
+    _, facts, sets = small
+    wrong, right = try_training.line_up(facts)
+    used = {f.id for f in wrong[:20] + right[:50]}
+    assert not used & (set(sets["pool"]) | set(sets["tune"]) | set(sets["known"]))
