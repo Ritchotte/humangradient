@@ -7,6 +7,12 @@ the least. Then it's frozen: running this again won't replace it by accident,
 because choosing settings after seeing the real results would be cheating.
 
 Every try is saved with all its answers, so after a stop the same command carries on.
+
+    python -m experiment.tune --brain gemma --recheck
+
+My first run measured forgetting on the wrong facts: 113 of the 120 were lucky answers and
+not things it knew well. This asks the same six add-ons about facts it does know well. It
+trains nothing.
 """
 
 import argparse
@@ -15,7 +21,7 @@ from dataclasses import asdict, replace
 
 from brain.answers import is_right
 from brain.interface import Brain, Example, Settings
-from brain.training import build_rows, train_once
+from brain.training import build_rows, run_key, train_once
 from experiment import files
 from experiment.baseline import load_brain
 from experiment.files import Fact
@@ -51,6 +57,29 @@ def try_settings(
     }
 
 
+def recheck(
+    brain: Brain, facts: dict[str, Fact], sets: dict[str, list[str]], tried: list[dict]
+) -> list[dict]:
+    """Forgetting again, on the known half of the tuning set as it is now."""
+    replay = [Example(facts[i].text, facts[i].best) for i in sets["replay"]]
+    known = [facts[i] for i in sets["tune"] if is_right(facts[i].best, facts[i].gold)]
+    before = brain.answer([f.reworded for f in known])
+    old = [f for f, b in zip(known, before, strict=True) if is_right(b, f.gold)]
+    checked = []
+    for one in tried:
+        settings = Settings(**one["settings"])
+        taught = [i for i in one["after"] if not is_right(one["before"][i], facts[i].gold)]
+        lessons = [Example(facts[i].text, facts[i].gold[0]) for i in taught]
+        adapter = files.ADAPTERS / run_key(build_rows(lessons, replay, settings), brain, settings)
+        if not adapter.exists():
+            raise SystemExit(f"The add-on for {settings} isn't there any more.")
+        after = brain.answer([f.reworded for f in old], adapter)
+        lost = sum(not is_right(a, f.gold) for f, a in zip(old, after, strict=True))
+        again = dict(zip([f.id for f in old], after, strict=True))
+        checked.append(one | {"forgot": round(lost / len(old), 3), "asked_again": again})
+    return checked
+
+
 def choose(tried: list[dict]) -> dict | None:
     good = [t for t in tried if t["learned"] >= MUST_LEARN]
     return min(good, key=lambda t: (t["forgot"], -t["learned"]), default=None)
@@ -59,10 +88,11 @@ def choose(tried: list[dict]) -> dict | None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--brain", choices=["fake", "gemma"], default="fake")
+    parser.add_argument("--recheck", action="store_true", help="measure forgetting again")
     parser.add_argument("--again", action="store_true", help="replace the frozen settings")
     args = parser.parse_args()
     path = files.settings_file(args.brain)
-    if path.exists() and not args.again:
+    if path.exists() and not (args.again or args.recheck):
         raise SystemExit(f"{path} is frozen. Use --again only if the rehearsal hasn't started.")
 
     tries = files.tries_file(args.brain)
@@ -73,19 +103,25 @@ def main() -> None:
 
     brain = load_brain(args.brain)
     facts, sets = files.load_facts(args.brain), files.load_sets(args.brain)
-    for rate in LEARNING_RATES:
-        for known in KNOWN_PER_NEW:
-            settings = replace(Settings(), learning_rate=rate, known_per_new=known)
-            if asdict(settings) in done:
-                continue
-            result = try_settings(brain, facts, sets, settings)
-            print(
-                f"learning rate {rate:g}, {known} known per new: "
-                f"learned {result['learned']:.1%}, forgot {result['forgot']:.1%}",
-                flush=True,
-            )
-            tried.append(result)
-            files.write_jsonl(tries, tried)
+    if args.recheck:
+        tried = recheck(brain, facts, sets, tried)
+        files.write_jsonl(tries.with_name(f"tune-{args.brain}-rechecked.jsonl"), tried)
+        for t in tried:
+            print(f"{t['settings']}: learned {t['learned']:.1%}, forgot {t['forgot']:.1%}")
+    else:
+        for rate in LEARNING_RATES:
+            for known in KNOWN_PER_NEW:
+                settings = replace(Settings(), learning_rate=rate, known_per_new=known)
+                if asdict(settings) in done:
+                    continue
+                result = try_settings(brain, facts, sets, settings)
+                print(
+                    f"learning rate {rate:g}, {known} known per new: "
+                    f"learned {result['learned']:.1%}, forgot {result['forgot']:.1%}",
+                    flush=True,
+                )
+                tried.append(result)
+                files.write_jsonl(tries, tried)
     best = choose(tried)
     if best is None:
         raise SystemExit(f"Nothing learned {MUST_LEARN:.0%} of the facts, so I froze nothing.")

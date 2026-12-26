@@ -372,6 +372,18 @@ def test_the_ones_to_read_are_real_rewordings(tmp_path, monkeypatch, capsys):
     assert ids[0] in shown and ids[2] in shown and ids[1] not in shown
 
 
+def test_a_recheck_uses_the_add_ons_that_are_there(small, monkeypatch):
+    brain, facts, sets = small
+    first = tune.try_settings(brain, facts, sets, Settings())
+    monkeypatch.setattr(brain, "train", None)  # it would crash if it trained again
+    [again] = tune.recheck(brain, facts, sets, [first])
+    assert again["learned"] == first["learned"]
+    known = {i for i in sets["tune"] if facts[i].best == facts[i].gold[0]}
+    assert set(again["asked_again"]) <= known and again["asked_again"]
+    with pytest.raises(SystemExit, match="isn't there"):
+        tune.recheck(brain, facts, sets, [first | {"settings": asdict(Settings(rank=2))}])
+
+
 def test_tuning_carries_on_after_a_stop(tmp_path, monkeypatch):
     monkeypatch.setattr(files, "RESULTS", tmp_path)
     monkeypatch.setattr(files, "load_facts", lambda brain: {})

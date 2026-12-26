@@ -13,6 +13,7 @@ MINTAKA = DATA / "mintaka_train.json"
 QUESTIONS = DATA / "questions.jsonl"  # no right answers in this one
 GOLD = DATA / "gold_answers.jsonl"
 DROPPED = Path("experiment/dropped.csv")
+CHECKED = Path("experiment/checked_mistakes.csv")  # the finished sheets for mistakes.py
 ADAPTERS = DATA / "adapters"
 DEMO = Path("api/data/demo.json")
 CHECKS = DATA / "checks.json"  # not in git, see load_checks()

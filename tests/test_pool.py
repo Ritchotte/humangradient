@@ -79,6 +79,21 @@ def test_sets_have_the_right_size_and_never_overlap(world):
         assert not set(pool) & set(sets["tune"] + sets["known"] + sets["replay"])
 
 
+def test_the_known_half_of_tuning_is_known_well(world):
+    _, gold, _, rows = world
+    best = {r["id"]: r["best"] for r in rows}
+    # Half of what it got right was luck: right in only six of ten tries.
+    lucky = {r["id"] for r in rows[::2] if is_right(r["best"], gold[r["id"]])}
+    rows = [
+        r | {"samples": [r["best"]] * 6 + ["something else"] * 4} if r["id"] in lucky else r
+        for r in rows
+    ]
+    sets = make_sets(rows, gold, set())
+    known = [i for i in sets["tune"] if is_right(best[i], gold[i])]
+    assert len(known) == 120 and not set(known) & lucky
+    assert set(sum(sets["starts"], [])) & lucky  # the pools still have them
+
+
 def test_every_start_gets_its_own_questions(world):
     _, gold, _, rows = world
     starts = make_sets(rows, gold, set(), pool_size=100)["starts"]

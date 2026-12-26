@@ -39,6 +39,7 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setattr(files, "ADAPTERS", tmp_path / "adapters")
     monkeypatch.setattr(files, "DATA", tmp_path)
     monkeypatch.setattr(files, "RESULTS", tmp_path)
+    monkeypatch.setattr(files, "CHECKED", tmp_path / "checked.csv")
     questions = [Question(f"q{i:03}", f"question {i}?", f"group {i % 4}") for i in range(600)]
     facts = {}
     for i, q in enumerate(questions):
@@ -104,12 +105,12 @@ def test_a_dropped_question_takes_its_partner_along(world):
     files.mistake_pairs_file("fake").write_text(json.dumps(pairs))
 
     def kept(keep=lambda id: "Yes", also=lambda id: "", facts=facts):
-        with open(sheet(), "w", newline="") as f:
+        with open(files.CHECKED, "w", newline="") as f:
             writer = csv.writer(f)
             writer.writerow(["id", "right_answers", "also_right", "keep"])
             for id in (id for pair in pairs for id in pair.values()):
                 writer.writerow([id, " / ".join(facts[id].gold), also(id), keep(id)])
-        corrected, yes = mistakes.read_sheets("fake", facts)
+        corrected, yes = mistakes.read_checked(facts)
         return mistakes.kept_pairs("fake", corrected, yes)
 
     assert kept() == pairs

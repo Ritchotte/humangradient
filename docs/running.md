@@ -56,7 +56,7 @@ needs the steps up to `tune`:
 
 | Command | What it does |
 | --- | --- |
-| | Check the sheet that `pick` made, and put yes or no in the keep column |
+| | Check the sheet that `pick` made, and put the rows in `experiment/checked_mistakes.csv` with a yes or no |
 | `experiment.mistakes run --brain gemma` | 72 short trainings |
 | `experiment.mistakes report --brain gemma` | Works out the result again from the saved answers |
 

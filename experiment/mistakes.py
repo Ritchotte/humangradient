@@ -4,7 +4,8 @@ python -m experiment.mistakes pick --brain gemma      pair them up and write the
 python -m experiment.mistakes run --brain gemma       teach them, needs a GPU
 python -m experiment.mistakes report --brain gemma
 
-In between, every question in the sheet gets a yes or no in the keep column.
+In between, every question in the sheet gets a yes or no in the keep column, and the
+finished rows go into checked_mistakes.csv.
 """
 
 import argparse
@@ -90,7 +91,8 @@ def pick(brain: str, count: int) -> None:
     write_sheet(facts, to_check, sheet)
     pairs_path = files.mistake_pairs_file(brain)
     pairs_path.write_text(json.dumps(pairs, indent=1), encoding="utf-8")
-    print(f"Paired {len(pairs)}, {len(to_check)} new ones to check. Fill in keep in {sheet}.")
+    print(f"Paired {len(pairs)}, {len(to_check)} new ones to check. They're in {sheet}.")
+    print(f"Fill in keep and add the rows to {files.CHECKED}.")
 
 
 def write_sheet(facts: dict[str, Fact], pairs: list[dict[str, str]], path: Path) -> None:
@@ -104,16 +106,14 @@ def write_sheet(facts: dict[str, Fact], pairs: list[dict[str, str]], path: Path)
             writer.writerow([id, facts[id].text, " / ".join(facts[id].gold), "", ""])
 
 
-def read_sheets(brain: str, facts: dict[str, Fact]) -> tuple[dict[str, Fact], set[str]]:
-    """The facts with the sheets' corrected answers, and which questions got a yes."""
-    rows = []
-    for path in sorted(files.DATA.glob(f"mistakes-to-read-{brain}-*.csv")):
-        with open(path, encoding="utf-8", newline="") as f:
-            rows += list(csv.DictReader(f))
+def read_checked(facts: dict[str, Fact]) -> tuple[dict[str, Fact], set[str]]:
+    """The facts with their corrected answers, and which questions got a yes."""
+    with open(files.CHECKED, encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
     keep = {row["id"]: row["keep"].strip().lower() for row in rows}
     unread = [id for id, word in keep.items() if word not in ("yes", "no")]
     if unread:
-        raise SystemExit(f"{len(unread)} questions in the sheets don't have a yes or no yet.")
+        raise SystemExit(f"{len(unread)} checked questions don't have a yes or no yet.")
 
     def answers(cell: str) -> list[str]:
         return [answer.strip() for answer in cell.split(" / ") if answer.strip()]
@@ -282,7 +282,7 @@ def main() -> None:
     if args.brain == "gemma" and not files.rewordings_file().exists():
         raise SystemExit("Get good rewordings first: python -m experiment.reword")
     facts, sets = files.load_facts(args.brain), files.load_sets(args.brain)
-    facts, yes = read_sheets(args.brain, facts)
+    facts, yes = read_checked(facts)
     pairs, path = kept_pairs(args.brain, facts, yes), files.mistakes_file(args.brain)
     if args.step == "run":
         if len(pairs) < PAIRS_NEEDED:

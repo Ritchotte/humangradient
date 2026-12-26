@@ -192,9 +192,12 @@ def make_sets(
         if sum(is_right(s, gold[r["id"]]) for s in r["samples"]) >= 0.9 * len(r["samples"])
     ]
     known = take(solid, known_size, "questions it knows well")
+    # These have to be things it knows well too. My first split took whatever came next in
+    # line, and those were mostly lucky answers, so nearly any training "forgot" them.
+    solid = [r for r in solid if r in right]
     half = tune_size // 2
     tune = sorted(
-        take(right, half, "questions it got right for tuning")
+        take(solid, half, "more questions it knows well, for tuning")
         + take(wrong, tune_size - half, "questions it got wrong for tuning")
     )
     replay = [
