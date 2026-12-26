@@ -5,6 +5,8 @@
 Tries six combinations. The winner learns at least 80% of new facts and forgets
 the least. Then it's frozen: running this again won't replace it by accident,
 because choosing settings after seeing the real results would be cheating.
+
+Every try is saved with all its answers, so after a stop the same command carries on.
 """
 
 import argparse
@@ -44,6 +46,8 @@ def try_settings(
         "settings": asdict(settings),
         "learned": round(sum(still[: len(new)]) / len(new), 3),
         "forgot": round(1 - sum(still[len(new) :]) / len(old), 3),
+        "before": dict(zip(sets["tune"], before, strict=True)),
+        "after": dict(zip([f.id for f in new + old], after, strict=True)),
     }
 
 
@@ -61,24 +65,33 @@ def main() -> None:
     if path.exists() and not args.again:
         raise SystemExit(f"{path} is frozen. Use --again only if the rehearsal hasn't started.")
 
+    tries = files.tries_file(args.brain)
+    if args.again:
+        tries.unlink(missing_ok=True)
+    tried = files.read_jsonl(tries) if tries.exists() else []
+    done = [t["settings"] for t in tried]
+
     brain = load_brain(args.brain)
     facts, sets = files.load_facts(args.brain), files.load_sets(args.brain)
-    tried = []
     for rate in LEARNING_RATES:
         for known in KNOWN_PER_NEW:
             settings = replace(Settings(), learning_rate=rate, known_per_new=known)
+            if asdict(settings) in done:
+                continue
             result = try_settings(brain, facts, sets, settings)
             print(
                 f"learning rate {rate:g}, {known} known per new: "
-                f"learned {result['learned']:.0%}, forgot {result['forgot']:.0%}",
+                f"learned {result['learned']:.1%}, forgot {result['forgot']:.1%}",
                 flush=True,
             )
             tried.append(result)
+            files.write_jsonl(tries, tried)
     best = choose(tried)
     if best is None:
         raise SystemExit(f"Nothing learned {MUST_LEARN:.0%} of the facts, so I froze nothing.")
     path.parent.mkdir(exist_ok=True)
-    path.write_text(json.dumps({"chosen": best["settings"], "tried": tried}, indent=1) + "\n")
+    short = [{k: t[k] for k in ("settings", "learned", "forgot")} for t in tried]
+    path.write_text(json.dumps({"chosen": best["settings"], "tried": short}, indent=1) + "\n")
     print(f"Froze {best['settings']} in {path}")
 
 

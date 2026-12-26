@@ -69,6 +69,10 @@ def settings_file(brain: str) -> Path:
     return RESULTS / f"settings-{brain}.json"
 
 
+def tries_file(brain: str) -> Path:
+    return RESULTS / f"tune-{brain}.jsonl"
+
+
 def checks_file(brain: str) -> Path:
     return RESULTS / f"checks-{brain}.json"
 

@@ -14,8 +14,9 @@ from pathlib import Path
 
 import modal
 
-# Dollars a second, December 2026. L4s run out sometimes, and an A10 has as much memory.
-GPUS = {"L4": 0.000206, "A10": 0.000275}
+# Dollars a second, December 2026. An L4 costs less but has half the memory speed, and
+# that's what training waits for. It's only here in case there are no A10s.
+GPUS = {"A10": 0.000275, "L4": 0.000206}
 CPU_AND_MEMORY = 0.0000131 + 8 * 0.00000222
 NEEDS_PRICE = {"first_run", "time_one"}
 FOLDER = Path("/root")

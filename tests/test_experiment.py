@@ -1,6 +1,7 @@
 """The rehearsal, tuning and checks, run on a small made-up world."""
 
 import json
+from dataclasses import asdict
 from pathlib import Path
 
 import pytest
@@ -369,3 +370,27 @@ def test_the_ones_to_read_are_real_rewordings(tmp_path, monkeypatch, capsys):
     reword.show_some()
     shown = capsys.readouterr().out
     assert ids[0] in shown and ids[2] in shown and ids[1] not in shown
+
+
+def test_tuning_carries_on_after_a_stop(tmp_path, monkeypatch):
+    monkeypatch.setattr(files, "RESULTS", tmp_path)
+    monkeypatch.setattr(files, "load_facts", lambda brain: {})
+    monkeypatch.setattr(files, "load_sets", lambda brain: {})
+    monkeypatch.setattr(tune, "load_brain", lambda name: None)
+    monkeypatch.setattr("sys.argv", ["tune"])
+    calls = []
+
+    def one_try(brain, facts, sets, settings):
+        calls.append(settings)
+        if len(calls) == 3:
+            raise KeyboardInterrupt
+        return {"settings": asdict(settings), "learned": 0.9, "forgot": 0.04, "after": {"q": "a"}}
+
+    monkeypatch.setattr(tune, "try_settings", one_try)
+    with pytest.raises(KeyboardInterrupt):
+        tune.main()
+    assert len(files.read_jsonl(files.tries_file("fake"))) == 2
+    tune.main()
+    assert len(calls) == 3 + 4  # the one that got cut off runs again
+    frozen = json.loads(files.settings_file("fake").read_text())
+    assert len(frozen["tried"]) == 6 and "after" not in frozen["tried"][0]
