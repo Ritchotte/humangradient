@@ -1,6 +1,7 @@
 """Filtering the dataset, the three sets, and stopping halfway through a run."""
 
 import json
+from dataclasses import replace
 
 import pytest
 
@@ -146,19 +147,27 @@ def test_more_facts_go_to_measuring_first_and_then_to_practice(world):
             f"m{i:04}",
             f"new question {i}",
             "books",
-            ["x"],
-            f"What about new {i}?" if i < 400 else HELD_OUT.format(q=f"new question {i}"),
-            "x",
-            ["x"] * 10,
+            [f"new answer {i // 2}"],  # so every answer comes twice
+            f"What about new {i}?" if i < 600 else HELD_OUT.format(q=f"new question {i}"),
+            f"new answer {i // 2}",
+            [f"new answer {i // 2}"] * 10,
         )
-        for i in range(1500)
+        for i in range(2400)
     }
-    add_more(sets, more, dropped={"m0000"})
+    same_as_known = "m2000"
+    more[same_as_known] = replace(more[same_as_known], gold=gold[sets["known"][0]])
+    add_more(sets, more, gold, dropped={"m0000"})
     assert len(sets["forgetting"]) == FORGETTING and len(sets["replay"]) == REPLAY_MOST
     assert set(before["forgetting"]) < set(sets["forgetting"])
     assert set(before["replay"]) < set(sets["replay"])
-    assert not set(sets["forgetting"]) & set(sets["replay"])
-    assert "m0000" not in sets["forgetting"] + sets["replay"]
+    answers = {
+        name: [(gold.get(i) or more[i].gold)[0] for i in sets[name]]
+        for name in sets
+        if name != "starts"
+    }
+    assert len(set(answers["forgetting"])) == FORGETTING
+    assert not set(answers["replay"]) & set(answers["forgetting"] + answers["known"])
+    assert not {"m0000", same_as_known} & set(sets["forgetting"] + sets["replay"])
     for fixed in ("pool", "tune", "known", "starts"):
         assert sets[fixed] == before[fixed]
 

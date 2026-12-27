@@ -12,7 +12,7 @@ import json
 import random
 import re
 import urllib.request
-from collections.abc import Set
+from collections.abc import Iterable, Set
 
 from brain.answers import clean, contains, is_right
 from experiment import files
@@ -58,7 +58,7 @@ FIXED_IN_TIME = re.compile(
 )
 
 REPLAY_MOST, REPLAY_LEAST = 1000, 50
-FORGETTING = 330  # about 30 of these won't count, because it misses them in the new wording
+FORGETTING = 330
 MAX_ANSWER_LENGTH = 60  # the answer box on the site takes 60 characters
 
 
@@ -239,18 +239,34 @@ def make_sets(
     }
 
 
-def add_more(sets: dict, more: dict[str, Fact], dropped: set[str], seed=0) -> None:
-    """Deal out what more_facts.py found. The other sets stay as they are.
+def add_more(
+    sets: dict, more: dict[str, Fact], gold: dict[str, list[str]], dropped: set[str], seed=0
+) -> None:
+    """Deal out what more_facts.py found. The pools, tune and known stay as they are.
 
     First come the facts for measuring forgetting. Those need a real rewording, which only
     the ones it knows well were given. Everything else is for practice.
+
+    Nothing in practice has the same answer as something that gets measured. "Who wrote the
+    Dark Tower series?" and "The Dark Tower is based on books by what author?" are the same
+    fact, and near_copies misses that. For the same reason only one new fact for each
+    answer is measured.
     """
+
+    def answers(ids: Iterable[str]) -> set[str]:
+        return {clean(a) for id in ids for a in (more[id].gold if id in more else gold[id])}
+
     line = sorted(more.keys() - dropped)
     random.Random(seed).shuffle(line)
-    can_measure = [id for id in line if is_real_rewording(more[id].reworded)]
-    measure = set(can_measure[: max(0, FORGETTING - len(sets["forgetting"]))])
-    sets["forgetting"] = sorted([*sets["forgetting"], *measure])
-    practice = [*sets["replay"], *(id for id in line if id not in measure)]
+    measure, measured = list(sets["forgetting"]), answers(sets["forgetting"])
+    for id in line:
+        room = len(measure) < FORGETTING and is_real_rewording(more[id].reworded)
+        if room and not answers([id]) & measured:
+            measure.append(id)
+            measured |= answers([id])
+    off_limits = measured | answers(sets["known"])
+    practice = [id for id in [*sets["replay"], *line] if not answers([id]) & off_limits]
+    sets["forgetting"] = sorted(measure)
     sets["replay"] = sorted(practice[:REPLAY_MOST])
 
 
@@ -281,7 +297,7 @@ def split(brain: str, size: int) -> None:
     copies = near_copies({id: questions[id].text for id in said}, gold)
     print(f"Left out {len(copies)} near-copies of other questions")
     sets = make_sets(baseline, gold, dropped, copies, pool_size=size)
-    add_more(sets, more, dropped)
+    add_more(sets, more, gold, dropped)
     files.pool_file(brain).write_text(json.dumps(sets, indent=1), encoding="utf-8")
 
     # The reading sheet. It doesn't show what the model said, because that could sway
