@@ -138,7 +138,7 @@ before any of it ran.
 
 ## Tests so far
 
-All on a rented GPU. The first two were on Dec 24, 2026, and the third on Dec 26.
+All on a rented GPU. The first two were on Dec 24, 2026, the third on Dec 26 and the fourth on Dec 27.
 
 **The first one** asked 200 questions and taught ten it got wrong, with my starting guesses (a
 learning rate of 3e-4, 10 passes and one known fact per new one). It learned all ten and
@@ -230,3 +230,23 @@ other gets measured. So now nothing in practice has the same answer as anything 
 on and 276 to measure. In the third test, 28 of the 120 measured facts shared an answer with practice.
 
 With about 250 that count, a measured 5% means somewhere between about 3% and 9%.
+
+**What came out.** Nothing passed, so nothing is frozen and the rehearsal waits. 251 of the 276 count:
+
+| Learning rate | Known facts per new one | Lessons | Learned | Forgot | 95% range |
+| --- | --- | --- | --- | --- | --- |
+| 2e-5 | 5 | 100 | 93% | 33 of 251, 13% | 9% to 18% |
+| 2e-5 | 10 | 100 | 95% | 35 of 251, 14% | 10% to 19% |
+| 1e-4 | 5 | 100 | 99% | 34 of 251, 14% | 10% to 18% |
+| 1e-4 | 10 | 100 | 95% | 41 of 251, 16% | 12% to 22% |
+| 1e-4 | 5 | 50 | 98% | 31 of 251, 12% | 9% to 17% |
+
+My guess was wrong. It had 412 different facts to practise on and not 189, and it forgot as much as before.
+Teaching 50 at once didn't help much either. On the 107 measured facts from last time it lost 10 to 13, about
+the same as then.
+
+It's mostly the same facts each time. All four trainings with 100 lessons lost the same 26. A few of the
+"lost" answers are nearly right, like "The Elder Scrolls: Skyrim" without the V, but far too few to matter.
+
+It learns more than the 80% it needs, so there's room to train it less. That's what I'd try next: the same
+add-ons at part of their strength, and one pass over the lessons, not three.

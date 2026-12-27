@@ -1,7 +1,7 @@
 # Running the real model, and putting it online
 
-The first run, the baseline and try_training have run on the real model. Nothing after that has. All the
-commands work with the pretend model.
+Everything up to tune has run on the real model. No setting has passed yet, so nothing after that has. All
+the commands work with the pretend model.
 
 ## The real model on a Mac
 
