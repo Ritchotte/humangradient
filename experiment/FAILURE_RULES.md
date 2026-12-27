@@ -66,3 +66,6 @@ found that the main comparison was nearly settled in advance.
   one half of the old facts and has to pass the 5% limit on the other half too. If it doesn't, nothing is
   frozen, and the next best doesn't get a turn.
 - Then 15 more, which stay close to the original model while they learn. Same limits and the same two halves.
+- Then a last round of 10 around the best of those, which had passed the first half and failed the second. The
+  limits stay. The earlier versions had their turn, so only these 10 can win. No more tuning after this,
+  whatever comes out.

@@ -353,3 +353,27 @@ about 10%.
 
 Holding the model still on many different questions helped more than on the 412 old facts, even though it gets
 most of the 2,475 wrong. And holding it still on the lessons themselves mostly stopped it from learning them.
+
+**The seventh one** is five more trainings around D. I wrote this part before it ran.
+
+They all hold the model still on the same 2,475 questions as D, with 100 lessons and 5 rows of those for each
+lesson row. D had a learning rate of 1e-4, weight 1 and one pass. These learn more, and are held harder to make
+up for it:
+
+| Version | Learning rate | Weight | Passes |
+| --- | --- | --- | --- |
+| F | 2e-4 | 2 | 1 |
+| G | 2e-4 | 5 | 1 |
+| H | 4e-4 | 5 | 1 |
+| I | 1e-4 | 2 | 2 |
+| J | 1e-4 | 5 | 3 |
+
+Each also gets tried at 75% strength, so that's 10 new versions. **The pass rule is the same:** learn at least 80
+of 100, and forget at most 5% on the first half and at most 5% on the second. The one that forgets the least on
+the first half is the only one that gets to the second. The earlier versions had their turn, D included, so only
+these 10 can win.
+
+**This is the last tuning round, whatever comes out.** Every extra round makes a lucky pass more likely, and the
+second half has now been used once, for D. So a pass here is a little weaker than it looks. The clean check is
+the 300 known facts in the rehearsal, which no training or tuning has touched. If those say more than 5% was
+lost, the damage check fails, even if this passed.

@@ -52,7 +52,19 @@ CLOSE = [
     (replace(ONE, stay_close=5, close_on="wide"), LESSONS),
 ]
 CLOSE_TURNED_DOWN = [(replace(s, strength=x), count) for s, count in CLOSE for x in (0.5, 0.75)]
-VERSIONS = FULL + TURNED_DOWN + SHORT + CLOSE + CLOSE_TURNED_DOWN
+# The fourth of those nearly passed. This is the last round: more learning than it had, and
+# more holding still to make up for it.
+WIDE = replace(ONE, close_on="wide")
+LAST = [
+    (replace(WIDE, learning_rate=2e-4, stay_close=2), LESSONS),
+    (replace(WIDE, learning_rate=2e-4, stay_close=5), LESSONS),
+    (replace(WIDE, learning_rate=4e-4, stay_close=5), LESSONS),
+    (replace(WIDE, passes=2, stay_close=2), LESSONS),
+    (replace(WIDE, passes=3, stay_close=5), LESSONS),
+]
+LAST_TURNED_DOWN = [(replace(s, strength=0.75), count) for s, count in LAST]
+EARLIER = FULL + TURNED_DOWN + SHORT + CLOSE + CLOSE_TURNED_DOWN
+VERSIONS = EARLIER + LAST + LAST_TURNED_DOWN
 
 
 def try_settings(
@@ -149,7 +161,9 @@ def main() -> None:
         tried.append(result)
         files.write_jsonl(tries, tried)
     pick_on, check_on = halves(sets)
-    best = choose(tried, facts, pick_on)
+    # The earlier ones had their turn, and none of them passed.
+    new = [t for t in tried if (Settings(**t["settings"]), t["lessons"]) not in EARLIER]
+    best = choose(new, facts, pick_on)
     if best is None:
         print(
             f"Nothing learned {MUST_LEARN:.0%} and forgot at most {DAMAGE_LIMIT:.0%}, "
