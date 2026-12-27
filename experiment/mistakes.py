@@ -281,7 +281,7 @@ def main() -> None:
         return
     if args.brain == "gemma" and not files.rewordings_file().exists():
         raise SystemExit("Get good rewordings first: python -m experiment.reword")
-    facts, sets = files.load_facts(args.brain), files.load_sets(args.brain)
+    facts, sets = files.load_all_facts(args.brain), files.load_sets(args.brain)
     facts, yes = read_checked(facts)
     pairs, path = kept_pairs(args.brain, facts, yes), files.mistakes_file(args.brain)
     if args.step == "run":

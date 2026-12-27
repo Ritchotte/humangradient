@@ -9,7 +9,8 @@ from brain.fake import FakeBrain
 from brain.interface import Question
 from brain.training import HELD_OUT
 from experiment import baseline
-from experiment.build_pool import make_sets, near_copies, why_not
+from experiment.build_pool import FORGETTING, REPLAY_MOST, add_more, make_sets, near_copies, why_not
+from experiment.files import Fact
 
 
 def pretend_brain(questions, gold):
@@ -133,6 +134,33 @@ def test_near_copies_are_left_out_once():
     }
     gold = {id: ["Peter Jackson"] for id in questions} | {"d": ["Ralph Bakshi"]}
     assert near_copies(questions, gold) == {"b"}
+    assert near_copies(questions, gold, first={"b"}) == {"a"}
+
+
+def test_more_facts_go_to_measuring_first_and_then_to_practice(world):
+    _, gold, _, rows = world
+    sets = make_sets(rows, gold, set())
+    before = {name: list(ids) for name, ids in sets.items()}
+    more = {
+        f"m{i:04}": Fact(
+            f"m{i:04}",
+            f"new question {i}",
+            "books",
+            ["x"],
+            f"What about new {i}?" if i < 400 else HELD_OUT.format(q=f"new question {i}"),
+            "x",
+            ["x"] * 10,
+        )
+        for i in range(1500)
+    }
+    add_more(sets, more, dropped={"m0000"})
+    assert len(sets["forgetting"]) == FORGETTING and len(sets["replay"]) == REPLAY_MOST
+    assert set(before["forgetting"]) < set(sets["forgetting"])
+    assert set(before["replay"]) < set(sets["replay"])
+    assert not set(sets["forgetting"]) & set(sets["replay"])
+    assert "m0000" not in sets["forgetting"] + sets["replay"]
+    for fixed in ("pool", "tune", "known", "starts"):
+        assert sets[fixed] == before[fixed]
 
 
 def test_a_small_baseline_stops_with_a_clear_message(world):

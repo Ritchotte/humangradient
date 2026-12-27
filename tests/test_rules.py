@@ -43,6 +43,27 @@ def test_short_answers_have_to_match_exactly():
     assert not is_right("I think it is Carrie", ["It"])
 
 
+@pytest.mark.parametrize(
+    "answer, right, same",
+    [
+        ("Joseph R. Biden", "Joe Biden", True),
+        ("Franklin D. Roosevelt", "Franklin Roosevelt", True),
+        ("James Patterson", "James R. Patterson", True),
+        ("George H.W. Bush", "George W. Bush", False),
+        ("John F. Kennedy", "Robert F. Kennedy", False),
+        ("Peter I of Russia", "Peter of Russia", False),
+        ("Hunter Biden", "Joe Biden", False),
+        ("Biden", "Joe Biden", False),
+        ("The Wind Waker", "The Legend of Zelda: The Wind Waker", True),
+        ("The Wind Waker 2", "The Legend of Zelda: The Wind Waker", False),
+        ("The Legend of Zelda", "The Legend of Zelda: The Wind Waker", False),
+        ("Echoes", "Metroid Prime 2: Echoes", False),
+    ],
+)
+def test_other_ways_to_write_the_same_name(answer, right, same):
+    assert is_right(answer, [right]) == same
+
+
 def test_an_empty_answer_is_never_right():
     assert not is_right("", ["Dune"])
     assert not is_near_miss("", ["Dune"])

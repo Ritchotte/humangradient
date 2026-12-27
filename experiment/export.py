@@ -85,7 +85,7 @@ def main() -> None:
     site = {
         "about": "Facts from Mintaka (Sen et al., 2022, CC BY 4.0).",
         "questions": site_questions(
-            brain, files.load_facts(args.brain), files.load_sets(args.brain)
+            brain, files.load_all_facts(args.brain), files.load_sets(args.brain)
         ),
         "big_questions": [
             q | {"model_split": model_split(brain, q["text"], q["choices"])} for q in big

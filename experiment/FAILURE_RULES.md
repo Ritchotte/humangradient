@@ -13,8 +13,9 @@ numbers. `experiment/checks.py` reads the results and applies them.
 The first two decide if the public run opens. The third doesn't. If its own picks are no better, I can
 still run it, and the site says so.
 
-The training settings get picked once, on 240 questions that aren't used for anything else. After that
-they're frozen in `results/settings-gemma.json`.
+The training settings get picked once, on questions that aren't used for anything else. They have to learn
+at least 80 of 100 new facts and forget at most 5% of about 300 old ones. If none do, nothing gets frozen
+and the rehearsal doesn't start. Otherwise they're frozen in `results/settings-gemma.json`.
 
 ## Own picks against random gaps
 
@@ -48,3 +49,12 @@ found that the main comparison was nearly settled in advance.
   changed the question.
 - The tuning set went from 200 questions to 240.
 - The signal and damage limits are the same as on Dec 23.
+
+**Dec 27, 2026.** After the first tuning, where every setting forgot 10% to 12%, and before the second.
+
+- Tuning used to freeze whatever forgot the least, even if that was over the limit. Now it has to be at 5%
+  or less. The limit is the same.
+- Forgetting is measured on about 300 facts in tuning, and not 109.
+- "Joseph R. Biden" now counts for Joe Biden, and "The Wind Waker" for "The Legend of Zelda: The Wind
+  Waker". The rule is in `brain/answers.py` and it's the same for every setting and every step. It changes
+  the mark on 3 of the first 4,715 answers.

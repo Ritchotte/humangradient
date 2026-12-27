@@ -145,7 +145,7 @@ def main() -> None:
     parser.add_argument("--limit", type=int, default=200, help="how many questions to ask")
     args = parser.parse_args()
 
-    if not files.MINTAKA.exists():
+    if not files.mintaka_file("train").exists():
         build_pool.download()
     if not files.QUESTIONS.exists():
         build_pool.filter_questions()

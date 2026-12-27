@@ -195,7 +195,7 @@ def main() -> None:
     if args.brain == "gemma" and not files.settings_file("gemma").exists():
         raise SystemExit("Freeze the training settings first: python -m experiment.tune")
     brain = load_brain(args.brain)
-    facts, sets = files.load_facts(args.brain), files.load_sets(args.brain)
+    facts, sets = files.load_all_facts(args.brain), files.load_sets(args.brain)
     # All arms of one start before the next start, so stopping early still
     # leaves complete comparisons.
     for start in range(args.starts) if args.only is None else [args.only]:

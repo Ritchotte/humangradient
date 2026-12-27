@@ -32,12 +32,13 @@ scored. The rest become separate sets:
 | --- | --- | --- |
 | Known | 300 | Things it knew well, to measure damage |
 | Tuning | 240, half known | Choosing the training settings, once |
-| Replay | 50 to 500 | Known facts mixed into training, scored nowhere |
+| Forgetting | Up to 330 | Things it knew well, to measure forgetting while tuning. Includes the known half of tuning |
+| Replay | 50 to 1,000 | Known facts mixed into training, scored nowhere |
 | Pool | 500 | The questions it can pick from on the site |
 | Ten more pools | 500 each | One for every start of the rehearsal |
 
-The first three share nothing with any other set. The pools are drawn from what's left, so two of them
-share some questions. Every pool has as many known facts as the whole dataset does.
+Apart from that known half, the first four share nothing with any other set. The pools are drawn from what's
+left, so two of them share some questions. Every pool has as many known facts as the whole dataset does.
 
 I read the whole site pool by hand before it's used, without seeing what the model said. I don't read the
 other ten. In a check of 120 random questions, 6 had a wrong, outdated or incomplete answer. That adds
@@ -81,8 +82,9 @@ same short answer, and only the answer counts towards the loss. Known facts from
 mixed in. Every round starts from the original model again, for
 [these reasons](fresh-adapter.md).
 
-Two settings get tuned: the learning rate (2e-5, 5e-5, 1e-4) and the number of known facts per new one
-(5, 10). The winner learns at least 80% of new facts and forgets the least. Then it's frozen.
+Two settings get tuned: the learning rate (2e-5, 1e-4) and the number of known facts per new one (5, 10).
+The winner learns at least 80% of new facts and forgets the least, and 5% is the most it can forget. Then
+it's frozen.
 
 ## The rehearsal
 
@@ -204,3 +206,21 @@ just taken 300 facts it knows well out of the line, and the 120 that came next w
 Before any training, the model got those right in only half of its ten tries. I fixed the split and asked
 the same six add-ons about 120 facts it got right in at least nine of ten tries. 11 of those went, because
 it missed them in the new wording even before training or had been taught them.
+
+**The fourth one** is tuning again with more varied practice. I wrote this part before it ran.
+
+- **More facts:** the model gets asked about 4,000 more questions. They're the two parts of Mintaka I
+  hadn't touched, and two kinds I'd left out, superlatives and questions with a "not" in them. Near-copies
+  of anything I already use are out.
+- **Practice:** what it gets right joins the 189 old facts, up to 1,000. So with ten per lesson there's
+  little or no repeating.
+- **Measuring:** up to 330 facts it gets right in at least nine of ten tries, and never trains on. 120
+  are from last time. The new ones are the same kinds of question as the pool. Ones it misses in the new
+  wording before training don't count, so I expect about 300.
+- **The new wordings:** an AI reads all of them before any training. Bad ones go in `dropped.csv`.
+- **Settings:** learning rates 2e-5 and 1e-4, each with 5 and 10 known facts per lesson, and 100 lessons.
+- **A pass:** learns at least 80 of 100 and forgets at most 5%. If several pass, the one that forgot the
+  least wins, then the one that learned the most. If none do, nothing gets frozen.
+- **One more try that can't win:** 50 lessons at 1e-4 with 5 known, because the public run teaches 50.
+
+With 300 facts, a measured 5% means somewhere between about 3% and 8%.

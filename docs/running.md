@@ -37,10 +37,12 @@ carries on after a stop.
 | `experiment.try_training --brain gemma` | Looks for training that teaches without breaking what it knew |
 | `experiment.mistakes pick --brain gemma` | Sets questions aside for the second experiment |
 | `experiment.reword` | Better rewordings to score with, from a bigger model |
+| `experiment.more_facts ask --brain gemma` | Looks for more facts it knows, to practise on and to measure forgetting |
+| `experiment.more_facts reword --brain gemma` | Rewordings for the ones that measure forgetting |
 | `experiment.build_pool split --brain gemma` | Makes the sets |
 | | Read the pool, list bad questions in `experiment/dropped.csv`, and split again |
 | `experiment.baseline report --brain gemma` | Is the uncertainty signal at least 0.6? If not, stop here |
-| `experiment.tune --brain gemma` | Tries six settings and freezes one |
+| `experiment.tune --brain gemma` | Tries four settings, and freezes one if it forgets little enough |
 | `experiment.rehearse --brain gemma` | 310 trainings, by far the longest step |
 | `experiment.rehearse --brain gemma --wrong 0.2 --arms own` | Its own picks again, with some wrong lessons |
 | `experiment.checks --brain gemma` | Holds the results against the failure rules |

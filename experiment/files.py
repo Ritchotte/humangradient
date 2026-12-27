@@ -9,7 +9,6 @@ from brain.interface import Question
 DATA = Path("data")  # downloaded or built, not in git
 RESULTS = Path("results")  # every run, good and bad
 
-MINTAKA = DATA / "mintaka_train.json"
 QUESTIONS = DATA / "questions.jsonl"  # no right answers in this one
 GOLD = DATA / "gold_answers.jsonl"
 DROPPED = Path("experiment/dropped.csv")
@@ -17,6 +16,10 @@ CHECKED = Path("experiment/checked_mistakes.csv")  # the finished sheets for mis
 ADAPTERS = DATA / "adapters"
 DEMO = Path("api/data/demo.json")
 CHECKS = DATA / "checks.json"  # not in git, see load_checks()
+
+
+def mintaka_file(part: str) -> Path:
+    return DATA / f"mintaka_{part}.json"
 
 
 # The brain's name is in these file names so pretend results can never be
@@ -27,6 +30,14 @@ def baseline_file(brain: str) -> Path:
 
 def rewordings_file() -> Path:
     return RESULTS / "rewordings.jsonl"
+
+
+def more_asked_file(brain: str) -> Path:
+    return RESULTS / f"more-asked-{brain}.jsonl"
+
+
+def more_facts_file(brain: str) -> Path:
+    return RESULTS / f"more-facts-{brain}.jsonl"
 
 
 def pool_file(brain: str) -> Path:
@@ -136,6 +147,16 @@ def load_facts(brain: str) -> dict[str, Fact]:
         for q in load_questions()
         if q.id in asked
     }
+
+
+def load_more_facts(brain: str) -> dict[str, Fact]:
+    """What more_facts.py found. Only for practice and for measuring forgetting."""
+    path = more_facts_file(brain)
+    return {row["id"]: Fact(**row) for row in read_jsonl(path)} if path.exists() else {}
+
+
+def load_all_facts(brain: str) -> dict[str, Fact]:
+    return load_facts(brain) | load_more_facts(brain)
 
 
 def load_sets(brain: str) -> dict:

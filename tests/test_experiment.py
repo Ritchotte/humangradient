@@ -176,7 +176,7 @@ def test_about_a_fifth_of_the_lessons_can_be_wrong(small):
 # Tuning
 
 
-def test_tuning_never_touches_the_pool_or_the_known_set(small, monkeypatch):
+def test_tuning_never_trains_on_what_gets_scored_later(small, monkeypatch):
     brain, facts, sets = small
     seen = []
     real = brain.train
@@ -186,17 +186,29 @@ def test_tuning_never_touches_the_pool_or_the_known_set(small, monkeypatch):
         real(rows, folder, settings)
 
     monkeypatch.setattr(brain, "train", spy)
-    tune.try_settings(brain, facts, sets, Settings())
-    off_limits = {facts[i].text for i in sets["pool"] + sets["known"]}
+    tune.try_settings(brain, facts, sets, Settings(), lesson_count=20)
+    off_limits = {facts[i].text for i in sets["pool"] + sets["known"] + sets["forgetting"]}
     assert seen and not off_limits & set(seen)
 
 
 def test_the_winner_learns_enough_and_forgets_least():
-    def tried(learned, forgot):
-        return {"learned": learned, "forgot": forgot}
+    def tried(learned, lost, lessons=100):
+        return {"learned": learned, "lost": lost, "old": 300, "lessons": lessons}
 
-    assert tune.choose([tried(0.95, 0.1), tried(0.82, 0.02), tried(0.5, 0)]) == tried(0.82, 0.02)
-    assert tune.choose([tried(0.5, 0)]) is None
+    good, too_much, too_little = tried(0.82, 6), tried(0.95, 16), tried(0.5, 0)
+    assert tune.choose([too_much, tried(0.95, 15), good, too_little]) == good
+    assert tune.choose([too_much, too_little]) is None
+    assert tune.choose([tried(1, 0, lessons=50)]) is None  # that one is only there to look at
+
+
+def test_tuning_measures_forgetting_on_its_own_facts(small):
+    brain, facts, sets = small
+    result = tune.try_settings(brain, facts, sets, Settings(), lesson_count=10)
+    taught = result["after"].keys() - set(sets["forgetting"])
+    assert len(taught) == result["lessons"] == 10
+    assert result["old"] == len(result["after"]) - 10 == len(sets["forgetting"])
+    with pytest.raises(SystemExit, match="Only 25"):
+        tune.try_settings(brain, facts, sets, Settings(), lesson_count=100)
 
 
 # Checks
@@ -372,18 +384,6 @@ def test_the_ones_to_read_are_real_rewordings(tmp_path, monkeypatch, capsys):
     assert ids[0] in shown and ids[2] in shown and ids[1] not in shown
 
 
-def test_a_recheck_uses_the_add_ons_that_are_there(small, monkeypatch):
-    brain, facts, sets = small
-    first = tune.try_settings(brain, facts, sets, Settings())
-    monkeypatch.setattr(brain, "train", None)  # it would crash if it trained again
-    [again] = tune.recheck(brain, facts, sets, [first])
-    assert again["learned"] == first["learned"]
-    known = {i for i in sets["tune"] if facts[i].best == facts[i].gold[0]}
-    assert set(again["asked_again"]) <= known and again["asked_again"]
-    with pytest.raises(SystemExit, match="isn't there"):
-        tune.recheck(brain, facts, sets, [first | {"settings": asdict(Settings(rank=2))}])
-
-
 def test_tuning_carries_on_after_a_stop(tmp_path, monkeypatch):
     monkeypatch.setattr(files, "RESULTS", tmp_path)
     monkeypatch.setattr(files, "load_facts", lambda brain: {})
@@ -392,17 +392,18 @@ def test_tuning_carries_on_after_a_stop(tmp_path, monkeypatch):
     monkeypatch.setattr("sys.argv", ["tune"])
     calls = []
 
-    def one_try(brain, facts, sets, settings):
+    def one_try(brain, facts, sets, settings, lessons):
         calls.append(settings)
         if len(calls) == 3:
             raise KeyboardInterrupt
-        return {"settings": asdict(settings), "learned": 0.9, "forgot": 0.04, "after": {"q": "a"}}
+        counts = {"lessons": lessons, "learned": 0.9, "forgot": 0.04, "lost": 12, "old": 300}
+        return {"settings": asdict(settings), **counts, "after": {"q": "a"}}
 
     monkeypatch.setattr(tune, "try_settings", one_try)
     with pytest.raises(KeyboardInterrupt):
         tune.main()
     assert len(files.read_jsonl(files.tries_file("fake"))) == 2
     tune.main()
-    assert len(calls) == 3 + 4  # the one that got cut off runs again
+    assert len(calls) == 3 + 3  # the one that got cut off runs again
     frozen = json.loads(files.settings_file("fake").read_text())
-    assert len(frozen["tried"]) == 6 and "after" not in frozen["tried"][0]
+    assert len(frozen["tried"]) == 5 and "after" not in frozen["tried"][0]

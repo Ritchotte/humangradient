@@ -17,14 +17,20 @@ from collections.abc import Set
 from brain.answers import clean, contains, is_right
 from experiment import files
 from experiment.baseline import is_real_rewording
+from experiment.files import Fact
 
 # Pinned to one commit and checked against a hash, so everyone who runs this
 # gets exactly the same questions.
 MINTAKA_URL = (
     "https://raw.githubusercontent.com/amazon-science/mintaka/"
-    "b6146ffb41562803c45df3c028b4cdad8c09dd4d/data/mintaka_train.json"
+    "b6146ffb41562803c45df3c028b4cdad8c09dd4d/data/mintaka_{part}.json"
 )
-MINTAKA_SHA256 = "c417cdb0631ae075ff366ec814a7c09bf8542c3aeb0d2a5483e33c7a50f1dff7"
+# The questions come from train. The other two are only for more_facts.py.
+MINTAKA_SHA256 = {
+    "train": "c417cdb0631ae075ff366ec814a7c09bf8542c3aeb0d2a5483e33c7a50f1dff7",
+    "dev": "2970c155e656d3d869afa79137c67ba7b6c07ec17c40cdd0ffc4eacf00488148",
+    "test": "d2c94a7363d6374c67dacec3bd0ff26ab47c974d9fc5d85de91b555a89163221",
+}
 
 # Yes/no, comparison and counting questions are left out because they're easy to
 # get right by luck. Superlatives (tallest, most wins) are out because records
@@ -51,18 +57,20 @@ FIXED_IN_TIME = re.compile(
     r"\d|\b(former|first|second|third|fourth|fifth|only|was|were|ever)\b", re.IGNORECASE
 )
 
-REPLAY_MOST, REPLAY_LEAST = 500, 50
+REPLAY_MOST, REPLAY_LEAST = 1000, 50
+FORGETTING = 330  # about 30 of these won't count, because it misses them in the new wording
 MAX_ANSWER_LENGTH = 60  # the answer box on the site takes 60 characters
 
 
 def download() -> None:
     files.DATA.mkdir(exist_ok=True)
-    with urllib.request.urlopen(MINTAKA_URL) as response:
-        content = response.read()
-    if hashlib.sha256(content).hexdigest() != MINTAKA_SHA256:
-        raise SystemExit("The download isn't the file I expected, so I didn't save it.")
-    files.MINTAKA.write_bytes(content)
-    print(f"Saved {files.MINTAKA}")
+    for part, expected in MINTAKA_SHA256.items():
+        with urllib.request.urlopen(MINTAKA_URL.format(part=part)) as response:
+            content = response.read()
+        if hashlib.sha256(content).hexdigest() != expected:
+            raise SystemExit("The download isn't the file I expected, so I didn't save it.")
+        files.mintaka_file(part).write_bytes(content)
+        print(f"Saved {files.mintaka_file(part)}")
 
 
 def gold_answers(row: dict) -> list[str]:
@@ -72,10 +80,10 @@ def gold_answers(row: dict) -> list[str]:
     return list(dict.fromkeys([typed, official]))  # drops a duplicate, keeps order
 
 
-def why_not(row: dict) -> str | None:
+def why_not(row: dict, types: Set[str] = KEEP_TYPES) -> str | None:
     """The reason to leave a question out, or None to keep it."""
     answer, text = row["answer"], row["question"]
-    if row["complexityType"] not in KEEP_TYPES:
+    if row["complexityType"] not in types:
         return "question type"
     if answer["answerType"] != "entity" or len(answer["answer"] or []) != 1:
         return "not one named answer"
@@ -92,7 +100,7 @@ def why_not(row: dict) -> str | None:
 
 
 def filter_questions() -> None:
-    rows = json.loads(files.MINTAKA.read_text(encoding="utf-8"))
+    rows = json.loads(files.mintaka_file("train").read_text(encoding="utf-8"))
     kept: list[dict] = []
     reasons: dict[str, int] = {}
     for row in rows:
@@ -115,16 +123,19 @@ def filter_questions() -> None:
         print(f"  {count:6,}  {reason}")
 
 
-def near_copies(questions: dict[str, str], gold: dict[str, list[str]]) -> set[str]:
+def near_copies(
+    questions: dict[str, str], gold: dict[str, list[str]], first: Set[str] = frozenset()
+) -> set[str]:
     """Questions to leave out, because another one asks nearly the same with the same answer.
 
     Training on one copy would teach the other, and that would look like the model
-    kept something it had really lost.
+    kept something it had really lost. The ones in first go first, so they're never the
+    copy that gets left out.
     """
     words = {id: set(clean(text).split()) for id, text in questions.items()}
     same_gold: dict[str, list[str]] = {}
     out: set[str] = set()
-    for id in sorted(questions):
+    for id in sorted(questions, key=lambda id: (id not in first, id)):
         answers = {clean(g) for g in gold[id]}
         others = {other for answer in answers for other in same_gold.get(answer, [])}
         if any(len(words[id] & words[o]) >= 0.6 * len(words[id] | words[o]) for o in others):
@@ -154,6 +165,7 @@ def make_sets(
             these came from the known set, I'd be training on my own test.
     pool    what it can ask on the site. I read all of these by hand.
     starts  a pool of its own for every start of the rehearsal
+    forgetting  the known half of tune, and more from add_more
 
     The first three never overlap with anything. The pools are drawn from what's
     left, so two of them share some questions, but most are different. They have
@@ -196,10 +208,8 @@ def make_sets(
     # line, and those were mostly lucky answers, so nearly any training "forgot" them.
     solid = [r for r in solid if r in right]
     half = tune_size // 2
-    tune = sorted(
-        take(solid, half, "more questions it knows well, for tuning")
-        + take(wrong, tune_size - half, "questions it got wrong for tuning")
-    )
+    forgetting = take(solid, half, "more questions it knows well, for tuning")
+    tune = sorted(forgetting + take(wrong, tune_size - half, "questions it got wrong for tuning"))
     replay = [
         r["id"] for r in rows if r["id"] in right_ids and not is_real_rewording(r["reworded"])
     ]
@@ -224,8 +234,24 @@ def make_sets(
         "tune": tune,
         "known": known,
         "replay": sorted(replay[:REPLAY_MOST]),
+        "forgetting": forgetting,
         "starts": [draw(f"start {i}") for i in range(starts)],
     }
+
+
+def add_more(sets: dict, more: dict[str, Fact], dropped: set[str], seed=0) -> None:
+    """Deal out what more_facts.py found. The other sets stay as they are.
+
+    First come the facts for measuring forgetting. Those need a real rewording, which only
+    the ones it knows well were given. Everything else is for practice.
+    """
+    line = sorted(more.keys() - dropped)
+    random.Random(seed).shuffle(line)
+    can_measure = [id for id in line if is_real_rewording(more[id].reworded)]
+    measure = set(can_measure[: max(0, FORGETTING - len(sets["forgetting"]))])
+    sets["forgetting"] = sorted([*sets["forgetting"], *measure])
+    practice = [*sets["replay"], *(id for id in line if id not in measure)]
+    sets["replay"] = sorted(practice[:REPLAY_MOST])
 
 
 def split(brain: str, size: int) -> None:
@@ -241,7 +267,8 @@ def split(brain: str, size: int) -> None:
         )
     with open(files.DROPPED, encoding="utf-8", newline="") as f:
         dropped = {row["id"].strip() for row in csv.DictReader(f)}
-    unknown_ids = dropped - questions.keys()
+    more = files.load_more_facts(brain)
+    unknown_ids = dropped - questions.keys() - more.keys()
     if unknown_ids:
         raise SystemExit(f"{files.DROPPED} has ids I don't recognise: {sorted(unknown_ids)}")
 
@@ -254,6 +281,7 @@ def split(brain: str, size: int) -> None:
     copies = near_copies({id: questions[id].text for id in said}, gold)
     print(f"Left out {len(copies)} near-copies of other questions")
     sets = make_sets(baseline, gold, dropped, copies, pool_size=size)
+    add_more(sets, more, dropped)
     files.pool_file(brain).write_text(json.dumps(sets, indent=1), encoding="utf-8")
 
     # The reading sheet. It doesn't show what the model said, because that could sway
