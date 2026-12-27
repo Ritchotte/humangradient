@@ -377,3 +377,27 @@ these 10 can win.
 second half has now been used once, for D. So a pass here is a little weaker than it looks. The clean check is
 the 300 known facts in the rehearsal, which no training or tuning has touched. If those say more than 5% was
 lost, the damage check fails, even if this passed.
+
+**What came out.** Nothing passed, so nothing is frozen, and there's no more tuning. Forgotten facts are out of
+124 on the first half and 127 on the second. 6 is the most allowed on each.
+
+| Version | Learned | Forgot, all 251 | First half | Second half |
+| --- | --- | --- | --- | --- |
+| F: 2e-4, weight 2, 1 pass | 85% | 19, 8% | 7 | 12 |
+| G: 2e-4, weight 5, 1 pass | 62% | 16, 6% | 7 | 9 |
+| H: 4e-4, weight 5, 1 pass | 69% | 34, 14% | 15 | 19 |
+| I: 1e-4, weight 2, 2 passes | 87% | 14, 6% | 7 | 7 |
+| J: 1e-4, weight 5, 3 passes | 81% | 12, 5% | 5 | **7** |
+| F at 75% | 70% | 13, 5% | 5 | 8 |
+| G at 75% | 45% | 10, 4% | 5 | 5 |
+| H at 75% | 60% | 23, 9% | 7 | 16 |
+| I at 75% | 72% | 9, 4% | 4 | 5 |
+| J at 75% | 66% | 8, 3% | 3 | 5 |
+
+J was the only one to learn 80% and pass the first half. Then it missed the second by one fact. One of the seven
+is "Anne" for Anne Boleyn, which a person might let through. I decided how to mark before this ran, so it stays
+wrong.
+
+A higher learning rate made it worse. J and D end up in the same place, 12 of 251, so the real number for this
+kind of training is probably around 5%, somewhere from 2% to 8%. That's under half of what the same model forgets
+without it, and right on my limit, not under it.
