@@ -212,15 +212,21 @@ it missed them in the new wording even before training or had been taught them.
 - **More facts:** the model gets asked about 4,000 more questions. They're the two parts of Mintaka I
   hadn't touched, and two kinds I'd left out, superlatives and questions with a "not" in them. Near-copies
   of anything I already use are out.
-- **Practice:** what it gets right joins the 189 old facts, up to 1,000. So with ten per lesson there's
-  little or no repeating.
+- **Practice:** what it gets right joins the old facts, up to 1,000.
 - **Measuring:** up to 330 facts it gets right in at least nine of ten tries, and never trains on. 120
   are from last time. The new ones are the same kinds of question as the pool. Ones it misses in the new
-  wording before training don't count, so I expect about 300.
+  wording before training don't count.
 - **The new wordings:** an AI reads all of them before any training. Bad ones go in `dropped.csv`.
 - **Settings:** learning rates 2e-5 and 1e-4, each with 5 and 10 known facts per lesson, and 100 lessons.
 - **A pass:** learns at least 80 of 100 and forgets at most 5%. If several pass, the one that forgot the
   least wins, then the one that learned the most. If none do, nothing gets frozen.
 - **One more try that can't win:** 50 lessons at 1e-4 with 5 known, because the public run teaches 50.
 
-With 300 facts, a measured 5% means somewhere between about 3% and 8%.
+**Changed after asking, before any training.** It got 688 of 3,754 right and knew 272 of the usable kind well.
+225 of those have a good rewording, and 3 more were bad when read. Then I saw that some were the same fact
+in other words, like Mario's brother four times. That would hide forgetting, if one is in practice and the
+other gets measured. So now nothing in practice has the same answer as anything measured, here or in the
+300 known facts, and each answer is measured once among the new ones. That leaves 412 facts to practise
+on and 276 to measure. In the third test, 28 of the 120 measured facts shared an answer with practice.
+
+With about 250 that count, a measured 5% means somewhere between about 3% and 9%.
