@@ -136,7 +136,7 @@ before any of it ran.
 
 ## Tests so far
 
-Both on Dec 24, 2026, on a rented A10.
+All on a rented GPU. The first two were on Dec 24, 2026, and the third on Dec 26.
 
 **The first one** asked 200 questions and taught ten it got wrong, with my starting guesses (a
 learning rate of 3e-4, 10 passes and one known fact per new one). It learned all ten and
@@ -177,5 +177,22 @@ seed and 20 lessons. The real rounds go up to 100, which may forget more.
 
 **A bug I found this way:** after training, the original model gave 4 of 150 answers differently, with
 exactly the same weights. The library had downloaded faster GPU code when training started and kept using
-it, so before and after weren't running the same thing. I turned that off, which should fix it. The
-rehearsal asks the original model again at the end of every start, to check.
+it, so before and after weren't running the same thing. I turned that off, and in the third test all 240
+answers stayed the same. The rehearsal asks the original model again at the end of every start, to check.
+
+**The third one** was the tuning, with 100 lessons at a time:
+
+| Learning rate | Known facts per new one | Learned |
+| --- | --- | --- |
+| 2e-5 | 5 | 91% |
+| 2e-5 | 10 | 94% |
+| 5e-5 | 5 | 94% |
+| 5e-5 | 10 | 96% |
+| 1e-4 | 5 | 96% |
+| 1e-4 | 10 | 96% |
+
+So it can learn 100 facts at once. What it forgot, I can't say yet. All six lost 37% to 41%, but I'd
+measured that on the wrong facts. The split had just taken 300 facts it knows well out of the line, and
+the 120 that came next were mostly lucky answers. Before any training, the model got those right in only
+half of its ten tries. The split is fixed, and the six add-ons are saved, so I can ask them again about
+facts it does know well. No settings are frozen until then.

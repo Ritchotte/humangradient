@@ -73,10 +73,11 @@ def recheck(
         adapter = files.ADAPTERS / run_key(build_rows(lessons, replay, settings), brain, settings)
         if not adapter.exists():
             raise SystemExit(f"The add-on for {settings} isn't there any more.")
-        after = brain.answer([f.reworded for f in old], adapter)
-        lost = sum(not is_right(a, f.gold) for f, a in zip(old, after, strict=True))
-        again = dict(zip([f.id for f in old], after, strict=True))
-        checked.append(one | {"forgot": round(lost / len(old), 3), "asked_again": again})
+        left = [f for f in old if f.id not in taught]
+        after = brain.answer([f.reworded for f in left], adapter)
+        lost = sum(not is_right(a, f.gold) for f, a in zip(left, after, strict=True))
+        again = dict(zip([f.id for f in left], after, strict=True))
+        checked.append(one | {"forgot": round(lost / len(left), 3), "asked_again": again})
     return checked
 
 
