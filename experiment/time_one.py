@@ -70,7 +70,8 @@ def estimate(brain: Brain) -> dict[str, float]:
     return {
         "baseline": len(everything) * (answer + sample + reword),
         "tune": sum(
-            fact * count * (1 + s.known_per_new) * s.passes for s, count in tune.FULL + tune.SHORT
+            fact * count * (1 + s.known_per_new) * s.passes
+            for s, count in tune.FULL + tune.SHORT + tune.CLOSE
         )
         + answer * 900 * len(tune.VERSIONS),
         "rehearsal": rehearsal + lessons(PRACTICE),

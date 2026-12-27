@@ -186,7 +186,7 @@ def test_tuning_never_trains_on_what_gets_scored_later(small, monkeypatch):
         real(rows, folder, settings)
 
     monkeypatch.setattr(brain, "train", spy)
-    tune.try_settings(brain, facts, sets, Settings(), lesson_count=20)
+    tune.try_settings(brain, facts, sets, Settings(), 20, wide=[])
     off_limits = {facts[i].text for i in sets["pool"] + sets["known"] + sets["forgetting"]}
     assert seen and not off_limits & set(seen)
 
@@ -209,12 +209,12 @@ def test_the_winner_learns_enough_and_forgets_least(small):
 
 def test_tuning_measures_forgetting_on_its_own_facts(small):
     brain, facts, sets = small
-    result = tune.try_settings(brain, facts, sets, Settings(), lesson_count=10)
+    result = tune.try_settings(brain, facts, sets, Settings(), 10, wide=[])
     taught = result["after"].keys() - set(sets["forgetting"])
     assert len(taught) == result["lessons"] == 10
     assert result["old"] == len(result["after"]) - 10 == len(sets["forgetting"])
     with pytest.raises(SystemExit, match="Only 25"):
-        tune.try_settings(brain, facts, sets, Settings(), lesson_count=100)
+        tune.try_settings(brain, facts, sets, Settings(), 100, wide=[])
 
 
 # Checks
@@ -410,7 +410,7 @@ def test_tuning_carries_on_and_checks_the_winner(
     after = {i: "wrong" if i in wrong else facts[i].gold[0] for i in sets["forgetting"]}
     calls = []
 
-    def one_try(brain, facts, sets, settings, lessons):
+    def one_try(brain, facts, sets, settings, lessons, wide):
         calls.append(settings)
         if len(calls) == 3:
             raise KeyboardInterrupt

@@ -289,7 +289,44 @@ itself has to change.
 One useful thing: at 1e-4, one pass learns 96% and forgets no more than three do, in a third of the time.
 
 **What I'd try next** is keeping the model close to its original answers while it learns, which is called
-self-distillation. [One study](https://arxiv.org/html/2604.15574) saw the same problem in a model of 1.5B
-parameters. Plain training cost it about 15 points on facts it knew, and this cut that to about 2 while it still
-learned the new ones. [Another](https://arxiv.org/pdf/2608.20794) got only part of the loss back, and found that
-replaying old answers often made it worse.
+self-distillation.
+
+**The sixth one** is that. I wrote this part before it ran.
+
+While it trains, there's a second cost: how far its chances for each next word have moved from the original
+model's (KL divergence). It's worked out on the answers, never on the questions. The original model is the same
+one with the add-on switched off, so it needs no second copy.
+
+Two studies did this, in two different ways:
+
+- [One](https://arxiv.org/html/2604.15574) with a model of 1.5B parameters. Plain training cost it about 15
+  points on facts it knew, and this cut that to about 2 while it still learned the new ones. The second cost
+  counts on everything it trains on, new facts included, at a weight of 1 and a temperature of 0.5. It teaches
+  thousands of facts, and its original model had already practised known facts for one round.
+- [The other](https://arxiv.org/pdf/2608.20794) with models of 3B to 8B and add-ons like mine. It holds the model
+  still on 10,000 bits of Wikipedia that have nothing to do with the lessons, at a weight of 1.5 and with the
+  KL the other way round. It got back only part of the loss, but repeating old text in the normal way was often
+  worse than doing nothing.
+
+I couldn't open either one's appendix, so I don't know how much their weights matter or how long they trained.
+
+So I try both ways. All five start from 1e-4 with 100 lessons, and 5 rows to hold it still for each lesson row.
+Temperature is 0.5 throughout.
+
+| Version | Where the second cost counts | Weight | Passes |
+| --- | --- | --- | --- |
+| A | Lessons and old facts, and it still trains on both | 1 | 1 |
+| B | The same | 1 | 3 |
+| C | Only the 412 old facts, and it doesn't train on them any other way | 5 | 1 |
+| D | 2,475 questions with the model's own answer, right or wrong, the same way as C | 1 | 1 |
+| E | The same as D | 5 | 1 |
+
+A and B are closest to the first study, D and E to the second. C against E shows if the number of different
+questions matters. The 2,475 are the ones I asked for the fourth test. None has the same answer as anything
+measured, neither the right answer nor the one the model gave.
+
+Each also gets tried at 50% and 75% strength, so that's 15 new versions. **The pass rule stays the same:** learn
+at least 80 of 100, forget at most 5% on the first half of the facts, and at most 5% on the second half too. The
+one that forgets the least on the first half is the only one that gets to the second.
+
+Before the first step the second cost has to be zero, because nothing has moved yet. Training stops if it isn't.

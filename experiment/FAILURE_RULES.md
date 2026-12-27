@@ -65,3 +65,4 @@ found that the main comparison was nearly settled in advance.
 - Now 22 versions get compared, and the best of that many looks better than it is. So the winner is picked on
   one half of the old facts and has to pass the 5% limit on the other half too. If it doesn't, nothing is
   frozen, and the next best doesn't get a turn.
+- Then 15 more, which stay close to the original model while they learn. Same limits and the same two halves.

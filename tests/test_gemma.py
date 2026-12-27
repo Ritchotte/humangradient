@@ -5,12 +5,16 @@ generating as the real one. So this checks my code and not Gemma's answers.
 Skipped when PyTorch isn't installed.
 """
 
+from dataclasses import replace
+
 import pytest
 
 torch = pytest.importorskip("torch")
 transformers = pytest.importorskip("transformers")
 
-from brain.gemma import GemmaBrain, answer_loss, first_line
+from peft import LoraConfig, get_peft_model
+
+from brain.gemma import GemmaBrain, answer_loss, distance, first_line
 from brain.interface import Example, Settings
 
 CHAT = (
@@ -124,6 +128,61 @@ def test_an_add_on_can_be_turned_down(tiny_gemma, trained, tmp_path):
     half = scores(tmp_path / "0.5")
     assert not torch.allclose(half, scores(None)) and not torch.allclose(half, scores(folder))
     assert tiny_gemma.answer(["Who?"], tmp_path / "0") == before
+
+
+@pytest.fixture
+def add_on(tiny_gemma):
+    """A fresh add-on, the way train() makes it, taken off again afterwards."""
+    model = get_peft_model(
+        tiny_gemma.model, LoraConfig(r=8, target_modules=["up_proj"], task_type="CAUSAL_LM")
+    )
+    yield model
+    tiny_gemma.model = model.unload().eval()
+
+
+KEEP = [Example("Who?", "Kim", teach=False, keep=True), Example("Where is it?", "Oslo", keep=True)]
+
+
+def test_it_starts_out_at_no_distance_from_the_original(tiny_gemma, add_on):
+    batch = tiny_gemma._pad([tiny_gemma._example(row) for row in KEEP])
+    loss, moved = tiny_gemma._close_loss(add_on, KEEP, batch, cost=5)
+    assert moved == 0
+    only_the_lesson, _ = tiny_gemma._close_loss(add_on, KEEP, batch, cost=0)
+    assert loss.item() == only_the_lesson.item() > 0
+    for name, weights in add_on.named_parameters():
+        if "lora_B" in name:
+            torch.nn.init.normal_(weights)
+    loss, moved = tiny_gemma._close_loss(add_on, KEEP, batch, cost=5)
+    assert moved > 0
+    loss.backward()
+    with_grad = {name for name, p in add_on.named_parameters() if p.grad is not None}
+    assert with_grad and all("lora_" in name for name in with_grad)
+
+
+def test_the_distance_matches_the_formula():
+    before, now = torch.tensor([[2.0, 0.0, 1.0]]), torch.tensor([[0.0, 1.0, 1.0]])
+    p, q = torch.softmax(before / 0.5, -1), torch.softmax(now / 0.5, -1)
+    assert torch.allclose(distance(before, now), 0.25 * (p * (p / q).log()).sum(-1))
+    assert distance(before, before).item() == 0
+
+
+def test_staying_close_moves_less_and_leaves_the_original_alone(tiny_gemma, tmp_path):
+    weights = {name: w.clone() for name, w in tiny_gemma.model.state_dict().items()}
+
+    def scores(adapter):
+        with tiny_gemma._adapter(adapter) as model, torch.inference_mode():
+            return model(**tiny_gemma._tokens(["Who?"])).logits[:, -1].float()
+
+    def moved(cost):
+        settings = replace(STRONG, passes=10, stay_close=cost, close_on="everything")
+        rows = [replace(row, keep=cost > 0) for row in LESSON]
+        tiny_gemma.train(rows, tmp_path / str(cost), settings)
+        return distance(scores(None), scores(tmp_path / str(cost))).item()
+
+    assert moved(50) < moved(0)
+    after = tiny_gemma.model.state_dict()
+    assert after.keys() == weights.keys()
+    assert all(torch.equal(after[name], weights[name]) for name in weights)
 
 
 def test_the_original_model_is_untouched(tiny_gemma, trained):

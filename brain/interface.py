@@ -5,7 +5,7 @@ why the whole project runs and gets tested on a laptop with no GPU.
 """
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from brain.uncertainty import pick_round, uncertainty
@@ -30,6 +30,10 @@ class Example:
 
     text: str
     answer: str
+    # Not in the printed form, because the training seed comes from that. So the same rows
+    # get the same start and order with these on or off.
+    teach: bool = field(default=True, repr=False)  # learn this answer
+    keep: bool = field(default=False, repr=False)  # stay close to the original model here
 
 
 @dataclass(frozen=True)
@@ -42,6 +46,8 @@ class Settings:
     passes: int = 3
     wordings: int = 8
     strength: float = 1.0  # below 1, a trained add-on is turned down before it's used
+    stay_close: float = 0.0  # how much moving away from the original model costs, 0 is nothing
+    close_on: str = "practice"  # where that counts: practice, everything or wide
 
 
 # (layer, feature number) -> how active that feature was

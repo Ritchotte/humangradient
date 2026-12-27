@@ -36,6 +36,7 @@ Reply with only the new question.
 {question}"""
 
 IGNORE = -100  # PyTorch skips these positions when it works out the loss
+TEMPERATURE = 0.5  # for staying close, the same as in the study docs/experiment.md names
 
 
 class GemmaBrain(Brain):
@@ -157,22 +158,49 @@ class GemmaBrain(Brain):
         )
         shutil.copy(adapter / "adapter_config.json", folder)
 
-    def _fit(self, model: torch.nn.Module, rows: list[Example], settings: Settings) -> None:
+    def _fit(self, model: PeftModel, rows: list[Example], settings: Settings) -> None:
         learning = [p for p in model.parameters() if p.requires_grad]
         for p in learning:
             p.data = p.data.float()  # tiny updates get rounded away in bfloat16
         optimizer = torch.optim.AdamW(learning, lr=settings.learning_rate, weight_decay=0.0)
         examples = [self._example(row) for row in rows]
         model.train()
+        first = True
         for _ in range(settings.passes):
             order = torch.randperm(len(examples)).tolist()
             for i in range(0, len(order), 16):
-                batch = self._pad([examples[j] for j in order[i : i + 16]])
-                loss = answer_loss(self.model, **batch)
+                picked = order[i : i + 16]
+                batch = self._pad([examples[j] for j in picked])
+                if settings.stay_close:
+                    group = [rows[j] for j in picked]
+                    loss, moved = self._close_loss(model, group, batch, settings.stay_close)
+                    # Before the first step it is the original model, so this has to be zero.
+                    if first and moved > 0.001:
+                        raise RuntimeError(f"It's {moved:.4f} from the original before training")
+                    first = False
+                else:
+                    loss = answer_loss(self.model, **batch)
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(learning, 1.0)
                 optimizer.step()
                 optimizer.zero_grad()
+
+    def _close_loss(
+        self, model: PeftModel, rows: list[Example], batch: dict[str, torch.Tensor], cost: float
+    ) -> tuple[torch.Tensor, float]:
+        """The usual loss, plus a cost for moving away from the original model.
+
+        Also gives how far it has moved on this batch.
+        """
+        with torch.no_grad(), model.disable_adapter():
+            original, _, _ = answer_scores(self.model, **batch)
+        scores, tokens, row = answer_scores(self.model, **batch)
+        teach = torch.tensor([r.teach for r in rows], device=self.device)[row]
+        keep = torch.tensor([r.keep for r in rows], device=self.device)[row]
+        wrong = torch.nn.functional.cross_entropy(scores, tokens, reduction="none")
+        moved = distance(original, scores)
+        loss = (wrong * teach + cost * moved * keep).sum() / len(tokens)
+        return loss, moved.mean().item()
 
     def _example(self, row: Example) -> tuple[list[int], list[int]]:
         """The tokens, and which of them to learn from: the answer, not the question."""
@@ -239,12 +267,29 @@ def answer_loss(model, input_ids, labels, attention_mask) -> torch.Tensor:
 
     Scoring them for every token of the question too would be most of the work.
     """
+    scores, tokens, _ = answer_scores(model, input_ids, labels, attention_mask)
+    return torch.nn.functional.cross_entropy(scores, tokens)
+
+
+def answer_scores(model, input_ids, labels, attention_mask) -> tuple[torch.Tensor, ...]:
+    """A score for every possible token at each place in the answers, the right token there,
+    and which row of the batch it's from."""
     hidden = model.model(input_ids=input_ids, attention_mask=attention_mask).last_hidden_state
     # The output at one token is the guess for the next, so the labels move by one.
     hidden, labels = hidden[:, :-1], labels[:, 1:]
     learn = labels != IGNORE
-    scores = model.lm_head(hidden[learn]).float()
-    return torch.nn.functional.cross_entropy(scores, labels[learn])
+    return model.lm_head(hidden[learn]).float(), labels[learn], learn.nonzero()[:, 0]
+
+
+def distance(original: torch.Tensor, now: torch.Tensor) -> torch.Tensor:
+    """How far the chances it gives each next token have moved (KL divergence). 0 is not at all.
+
+    A temperature under 1 makes the likely tokens count for more. Multiplying by its
+    square is the usual way to keep the loss on the same scale.
+    """
+    before = torch.log_softmax(original / TEMPERATURE, dim=-1)
+    after = torch.log_softmax(now / TEMPERATURE, dim=-1)
+    return (before.exp() * (before - after)).sum(dim=-1) * TEMPERATURE**2
 
 
 def best_device() -> str:

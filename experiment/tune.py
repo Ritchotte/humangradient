@@ -22,7 +22,7 @@ from dataclasses import asdict, replace
 from brain.answers import is_right
 from brain.interface import Brain, Example, Settings
 from brain.training import build_rows, train_once
-from experiment import files
+from experiment import files, more_facts
 from experiment.baseline import load_brain
 from experiment.checks import DAMAGE_LIMIT
 from experiment.files import Fact
@@ -41,7 +41,18 @@ FULL = [
 # needs no new training.
 TURNED_DOWN = [(replace(s, strength=x), count) for s, count in FULL for x in (0.25, 0.5, 0.75)]
 SHORT = [(replace(FULL[i][0], passes=1), LESSONS) for i in (0, 2)]
-VERSIONS = FULL + TURNED_DOWN + SHORT
+# Nor did those get there, so these hold the model close to its original answers while it
+# learns. docs/experiment.md says why these five.
+ONE, THREE = SHORT[1][0], FULL[2][0]
+CLOSE = [
+    (replace(ONE, stay_close=1, close_on="everything"), LESSONS),
+    (replace(THREE, stay_close=1, close_on="everything"), LESSONS),
+    (replace(ONE, stay_close=5, close_on="practice"), LESSONS),
+    (replace(ONE, stay_close=1, close_on="wide"), LESSONS),
+    (replace(ONE, stay_close=5, close_on="wide"), LESSONS),
+]
+CLOSE_TURNED_DOWN = [(replace(s, strength=x), count) for s, count in CLOSE for x in (0.5, 0.75)]
+VERSIONS = FULL + TURNED_DOWN + SHORT + CLOSE + CLOSE_TURNED_DOWN
 
 
 def try_settings(
@@ -50,6 +61,7 @@ def try_settings(
     sets: dict[str, list[str]],
     settings: Settings,
     lesson_count: int,
+    wide: list[Example],
 ) -> dict:
     # Without the known half, which is also in forgetting.
     unknown = [facts[i] for i in sets["tune"] if i not in sets["forgetting"]]
@@ -63,7 +75,8 @@ def try_settings(
 
     lessons = [Example(f.text, f.gold[0]) for f in new]
     replay = [Example(facts[i].text, facts[i].best) for i in sets["replay"]]
-    adapter = train_once(brain, build_rows(lessons, replay, settings), settings, files.ADAPTERS)
+    practice = wide if settings.close_on == "wide" else replay
+    adapter = train_once(brain, build_rows(lessons, practice, settings), settings, files.ADAPTERS)
     after = brain.answer([f.reworded for f in new + old], adapter)
     still = [is_right(a, f.gold) for f, a in zip(new + old, after, strict=True)]
     learned, lost = sum(still[: len(new)]), len(old) - sum(still[len(new) :])
@@ -119,14 +132,16 @@ def main() -> None:
 
     brain = load_brain(args.brain)
     facts, sets = files.load_all_facts(args.brain), files.load_sets(args.brain)
+    wide = more_facts.wide(args.brain, sets, facts)
     for settings, lesson_count in VERSIONS:
         if (settings, lesson_count) in done:
             continue
-        result = try_settings(brain, facts, sets, settings, lesson_count)
+        result = try_settings(brain, facts, sets, settings, lesson_count, wide)
         print(
             f"{lesson_count} lessons, learning rate {settings.learning_rate:g}, "
             f"{settings.known_per_new} known per new, {settings.passes} passes, "
-            f"strength {settings.strength:g}: "
+            f"strength {settings.strength:g}, "
+            f"close {settings.stay_close:g} on {settings.close_on}: "
             f"learned {result['learned']:.1%}, "
             f"forgot {result['lost']} of {result['old']} ({result['forgot']:.1%})",
             flush=True,

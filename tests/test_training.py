@@ -44,6 +44,24 @@ def test_the_key_from_before_strength_existed_still_works(brain):
     assert run_key(LESSONS, brain, Settings(strength=0.5)) != "da0eebec7832a7795a5d740f"
 
 
+def test_staying_close_on_practice_teaches_only_the_lessons():
+    known = [Example(f"Question {i}?", f"Answer {i}") for i in range(5)]
+    rows = build_rows(LESSONS, known, Settings(known_per_new=10, stay_close=1))
+    taught, held = [r for r in rows if r.teach], [r for r in rows if r.keep]
+    assert {r.answer for r in taught} == {"Ann", "Oslo"} and len(taught) == 2 * 8
+    assert len(held) == 2 * 10 * 8 and len(taught) + len(held) == len(rows)
+    assert len(set(held)) == 5 * 8  # every question in every wording
+
+
+def test_staying_close_on_everything_still_teaches_everything():
+    settings = Settings(stay_close=1, close_on="everything")
+    rows = build_rows(LESSONS, KNOWN, settings)
+    assert all(r.teach and r.keep for r in rows)
+    assert [(r.text, r.answer) for r in rows] == [
+        (r.text, r.answer) for r in build_rows(LESSONS, KNOWN)
+    ]
+
+
 def test_turning_one_down_uses_the_training_that_is_there(brain, tmp_path):
     rows = build_rows(LESSONS, KNOWN)
     full = train_once(brain, rows, Settings(), tmp_path)
@@ -76,3 +94,8 @@ def test_two_workers_finishing_together_share_one_result(tmp_path):
         )
     assert results[0] == results[1]
     assert len(list(tmp_path.iterdir())) == 1
+
+
+def test_the_seed_doesnt_change_with_staying_close():
+    # Training is seeded from the printed rows, so these have to look the same.
+    assert repr(Example("Who?", "Ann", keep=True)) == "Example(text='Who?', answer='Ann')"

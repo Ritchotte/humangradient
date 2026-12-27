@@ -83,7 +83,7 @@ class FakeBrain(Brain):
         if self.failures > 0:
             self.failures -= 1
             raise RuntimeError("The pretend model was told to fail")
-        lessons = {self._original(r.text): r.answer for r in rows}
+        lessons = {self._original(r.text): r.answer for r in rows if r.teach}
         learned = {t: a for t, a in lessons.items() if self._random("learn", t, a).random() < 0.9}
         forgot = [
             t

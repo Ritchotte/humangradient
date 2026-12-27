@@ -31,6 +31,10 @@ WORDINGS = [
 HELD_OUT = "Here's one for you. {q}"
 
 
+# Settings I added after the first add-ons were trained, and what they were before that.
+ADDED_LATER = {"strength": 1, "stay_close": 0, "close_on": "practice", "teach": True, "keep": False}
+
+
 def build_rows(
     lessons: list[Example], known: list[Example], settings: Settings | None = None
 ) -> list[Example]:
@@ -41,12 +45,34 @@ def build_rows(
     """
     settings = settings or Settings()
     wanted = len(lessons) * settings.known_per_new
+    if settings.stay_close and settings.close_on != "everything":
+        taught = [
+            Example(wording.format(q=lesson.text), lesson.answer)
+            for lesson in lessons
+            for wording in WORDINGS[: settings.wordings]
+        ]
+        return taught + keep_rows(known, wanted, settings)
     mixed = [known[i % len(known)] for i in range(wanted)] if known else []
     return [
-        Example(wording.format(q=example.text), example.answer)
+        Example(wording.format(q=example.text), example.answer, keep=settings.stay_close > 0)
         for example in lessons + mixed
         for wording in WORDINGS[: settings.wordings]
     ]
+
+
+def keep_rows(known: list[Example], wanted: int, settings: Settings) -> list[Example]:
+    """Rows that teach nothing. They only hold the model to what it says already.
+
+    As many rows as build_rows would make, but with as many different questions as there
+    are. Each time a question comes round again it's in the next wording.
+    """
+    rows = []
+    for i in range(wanted * settings.wordings if known else 0):
+        lap, place = divmod(i, len(known))
+        wording = WORDINGS[(lap + place) % settings.wordings]
+        example = known[place]
+        rows.append(Example(wording.format(q=example.text), example.answer, teach=False, keep=True))
+    return rows
 
 
 def load_settings(brain: str) -> Settings:
@@ -69,12 +95,13 @@ def scramble(lessons: list[Example]) -> list[Example]:
 
 def run_key(rows: list[Example], brain: Brain, settings: Settings) -> str:
     """The same answers, settings, model and code always give the same key."""
-    used = asdict(settings)
-    if settings.strength == 1:
-        del used["strength"]  # so add-ons from before this setting keep their key
+
+    def only_changed(values: dict) -> dict:  # so the first add-ons keep their key
+        return {k: v for k, v in values.items() if k not in ADDED_LATER or v != ADDED_LATER[k]}
+
     everything = {
-        "rows": [asdict(r) for r in rows],
-        "settings": used,
+        "rows": [only_changed(asdict(r)) for r in rows],
+        "settings": only_changed(asdict(settings)),
         "brain": brain.name,
         "code": CODE_VERSION,
     }
