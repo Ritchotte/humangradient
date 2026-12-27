@@ -10,8 +10,9 @@ import random
 
 from brain.answers import clean, group_same
 from brain.interface import Brain
+from brain.training import load_settings
 from brain.uncertainty import uncertainty
-from experiment import files
+from experiment import files, more_facts
 from experiment.baseline import load_brain
 from experiment.files import Fact
 
@@ -26,8 +27,9 @@ def count_tries(samples: list[str]) -> list[dict]:
 
 def site_questions(brain: Brain, facts: dict[str, Fact], sets: dict[str, list[str]]) -> list[dict]:
     rows = []
-    for name in ("pool", "known", "replay"):
-        for id in sets[name]:
+    replay = more_facts.practice_ids(brain.name, sets, facts, load_settings(brain.name))
+    for name, ids in (("pool", sets["pool"]), ("known", sets["known"]), ("replay", replay)):
+        for id in ids:
             f = facts[id]
             row = {
                 "id": id,
@@ -37,7 +39,8 @@ def site_questions(brain: Brain, facts: dict[str, Fact], sets: dict[str, list[st
                 "set": name,
                 "answers": f.gold,
                 "model_answer": f.best,
-                "start_uncertainty": round(uncertainty(f.samples), 3),
+                # What it got wrong in more_facts.py never had its ten tries.
+                "start_uncertainty": round(uncertainty(f.samples), 3) if f.samples else None,
                 "tries": count_tries(f.samples),
             }
             rows.append(row)

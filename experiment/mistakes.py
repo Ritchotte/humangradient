@@ -22,7 +22,7 @@ from brain.answers import clean, is_dont_know, is_near_miss, is_right, same_answ
 from brain.interface import Brain, Example
 from brain.training import build_rows, load_settings, train_once
 from brain.uncertainty import uncertainty
-from experiment import files
+from experiment import files, more_facts
 from experiment.baseline import is_real_rewording, load_brain
 from experiment.build_pool import near_copies
 from experiment.checks import average_and_range, verdict
@@ -167,7 +167,7 @@ def run(brain: Brain, facts: dict[str, Fact], sets: dict, pairs: list, path: Pat
     for repeat in range(REPEATS):
         for number, block in enumerate(blocks(pairs)):
             # Both groups get the same known facts, so the lessons are the only difference.
-            replay = [Example(facts[i].text, facts[i].best) for i in sets["replay"]]
+            replay = more_facts.practice(brain.name, sets, facts, load_settings(brain.name))
             random.Random(f"{repeat} {number}").shuffle(replay)
             for group in GROUPS:
                 ids = [pair[group] for pair in block]

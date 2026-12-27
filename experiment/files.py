@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from brain.interface import Question
+from brain.training import HELD_OUT
 
 DATA = Path("data")  # downloaded or built, not in git
 RESULTS = Path("results")  # every run, good and bad
@@ -156,7 +157,22 @@ def load_more_facts(brain: str) -> dict[str, Fact]:
 
 
 def load_all_facts(brain: str) -> dict[str, Fact]:
-    return load_facts(brain) | load_more_facts(brain)
+    """With everything more_facts.py asked, also what it got wrong. Those have the plain
+    frame for a rewording, so they never get scored."""
+    path = more_asked_file(brain)
+    asked = {
+        r["id"]: Fact(
+            r["id"],
+            r["text"],
+            r["category"],
+            r["gold"],
+            HELD_OUT.format(q=r["text"]),
+            r["best"],
+            r["samples"],
+        )
+        for r in (read_jsonl(path) if path.exists() else [])
+    }
+    return load_facts(brain) | asked | load_more_facts(brain)
 
 
 def load_sets(brain: str) -> dict:

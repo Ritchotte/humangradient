@@ -10,7 +10,18 @@ from brain.fake import FakeBrain
 from brain.interface import Example, Question, Settings
 from brain.training import HELD_OUT, WORDINGS, build_rows
 from brain.uncertainty import uncertainty
-from experiment import baseline, checks, files, first_run, rehearse, reword, try_training, tune
+from experiment import (
+    baseline,
+    checks,
+    export,
+    files,
+    first_run,
+    mistakes,
+    rehearse,
+    reword,
+    try_training,
+    tune,
+)
 from experiment.build_pool import make_sets
 from experiment.export import model_split, site_questions, which_choice
 from experiment.rehearse import Rehearsal
@@ -166,6 +177,72 @@ def test_practice_teaches_nothing_new_and_takes_as_long(small):
     assert all(any(text in row.text for text in replay) for row in seen[0][:50])
 
 
+@pytest.fixture
+def held_still(small, tmp_path, monkeypatch):
+    """The small world, with settings that hold the model still on 30 other questions."""
+    brain, facts, sets = small
+    monkeypatch.setattr(files, "RESULTS", tmp_path)
+    monkeypatch.setattr(files, "load_facts", lambda brain: facts)
+    asked = [
+        {
+            "id": f"w{i}",
+            "text": f"other question {i}?",
+            "category": "group 1",
+            "gold": [f"right {i}"],
+            "best": f"guess {i}",
+            "samples": [],
+            "can_measure": False,
+        }
+        for i in range(30)
+    ]
+    files.write_jsonl(files.more_asked_file("fake"), asked)
+    settings = Settings(stay_close=1, close_on="wide", passes=1)
+    for module in (rehearse, export, mistakes):
+        monkeypatch.setattr(module, "load_settings", lambda name: settings)
+    seen: list[list[Example]] = []
+    real = brain.train
+
+    def spy(rows, folder, settings):
+        seen.append(rows)
+        real(rows, folder, settings)
+
+    monkeypatch.setattr(brain, "train", spy)
+    return brain, files.load_all_facts("fake"), sets, seen
+
+
+def test_the_rehearsal_holds_the_model_still_on_the_other_questions(held_still):
+    brain, facts, sets, seen = held_still
+    rehearsal = Rehearsal(brain, facts, sets, 0)
+    asked = sets["starts"][0][:20]
+    rehearsal.train(asked)
+    rehearsal.practice(20)
+    for rows, taught in zip(seen, (asked, sets["replay"]), strict=True):
+        texts = [facts[i].text for i in taught]
+        assert all(any(t in r.text for t in texts) for r in rows if r.teach)
+        assert {r.answer for r in rows if r.keep} == {f"guess {i}" for i in range(30)}
+        assert not any(r.teach and r.keep for r in rows)
+    assert len(seen[0]) == len(seen[1])
+
+
+def test_the_confident_mistake_test_holds_the_model_still_too(held_still, tmp_path):
+    brain, facts, sets, seen = held_still
+    wrong = [i for i in sets["pool"] if not facts[i].best == facts[i].gold[0]]
+    pairs = [{"sure": wrong[0], "unsure": wrong[1]}]
+    mistakes.run(brain, facts, sets, pairs, tmp_path / "mistakes.jsonl")
+    assert seen
+    for rows in seen:
+        assert {r.answer for r in rows if r.teach} <= {facts[i].gold[0] for i in wrong[:2]}
+        assert all(r.answer.startswith("guess") for r in rows if r.keep)
+        assert any(r.keep for r in rows)
+
+
+def test_the_site_gets_the_other_questions(held_still):
+    brain, facts, sets, _ = held_still
+    replay = [q for q in site_questions(brain, facts, sets) if q["set"] == "replay"]
+    assert {q["id"] for q in replay} == {f"w{i}" for i in range(30)}
+    assert all(q["model_answer"].startswith("guess") for q in replay)
+
+
 def test_about_a_fifth_of_the_lessons_can_be_wrong(small):
     _, facts, _ = small
     rehearsal = Rehearsal(*small, 0, wrong=0.2)
@@ -186,7 +263,7 @@ def test_tuning_never_trains_on_what_gets_scored_later(small, monkeypatch):
         real(rows, folder, settings)
 
     monkeypatch.setattr(brain, "train", spy)
-    tune.try_settings(brain, facts, sets, Settings(), 20, wide=[])
+    tune.try_settings(brain, facts, sets, Settings(), 20)
     off_limits = {facts[i].text for i in sets["pool"] + sets["known"] + sets["forgetting"]}
     assert seen and not off_limits & set(seen)
 
@@ -209,12 +286,12 @@ def test_the_winner_learns_enough_and_forgets_least(small):
 
 def test_tuning_measures_forgetting_on_its_own_facts(small):
     brain, facts, sets = small
-    result = tune.try_settings(brain, facts, sets, Settings(), 10, wide=[])
+    result = tune.try_settings(brain, facts, sets, Settings(), 10)
     taught = result["after"].keys() - set(sets["forgetting"])
     assert len(taught) == result["lessons"] == 10
     assert result["old"] == len(result["after"]) - 10 == len(sets["forgetting"])
     with pytest.raises(SystemExit, match="Only 25"):
-        tune.try_settings(brain, facts, sets, Settings(), 100, wide=[])
+        tune.try_settings(brain, facts, sets, Settings(), 100)
 
 
 # Checks
@@ -410,7 +487,7 @@ def test_tuning_carries_on_and_checks_the_winner(
     after = {i: "wrong" if i in wrong else facts[i].gold[0] for i in sets["forgetting"]}
     calls = []
 
-    def one_try(brain, facts, sets, settings, lessons, wide):
+    def one_try(brain, facts, sets, settings, lessons):
         calls.append(settings)
         if len(calls) == 3:
             raise KeyboardInterrupt

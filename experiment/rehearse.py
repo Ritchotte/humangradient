@@ -33,7 +33,7 @@ from brain.answers import is_right
 from brain.interface import Brain, Example, Question
 from brain.training import build_rows, load_settings, train_once
 from brain.uncertainty import pick_random, pick_round, signal_quality, uncertainty
-from experiment import files
+from experiment import files, more_facts
 from experiment.baseline import load_brain
 from experiment.files import Fact
 
@@ -53,7 +53,8 @@ class Rehearsal:
         self.brain, self.facts, self.start, self.wrong = brain, facts, start, wrong
         self.pool, self.known = sets["starts"][start], sets["known"]
         self.settings = load_settings(brain.name)
-        self.replay = [Example(facts[i].text, facts[i].best) for i in sets["replay"]]
+        self.known_facts = [Example(facts[i].text, facts[i].best) for i in sets["replay"]]
+        self.practice_with = more_facts.practice(brain.name, sets, facts, self.settings)
         self.first_said = self.ask(None)
         self.before = self.mark(self.first_said)
 
@@ -98,13 +99,20 @@ class Rehearsal:
 
     def train(self, asked: list[str]) -> Path:
         lessons = [Example(self.facts[i].text, self.taught(i)) for i in asked]
-        rows = build_rows(lessons, self.replay, self.settings)
+        rows = build_rows(lessons, self.practice_with, self.settings)
         return train_once(self.brain, rows, self.settings, files.ADAPTERS)
 
     def practice(self, asked: int) -> Path:
         """As much training as that many questions would take, with nothing new in it."""
+        if self.settings.stay_close:
+            # Facts it knows in place of the lessons, and the rest as always.
+            line = list(self.known_facts)
+            random.Random(self.start).shuffle(line)
+            old = [line[i % len(line)] for i in range(asked)]
+            rows = build_rows(old, self.practice_with, self.settings)
+            return train_once(self.brain, rows, self.settings, files.ADAPTERS)
         count = asked * (1 + self.settings.known_per_new)
-        old = [self.replay[i % len(self.replay)] for i in range(count)]
+        old = [self.known_facts[i % len(self.known_facts)] for i in range(count)]
         random.Random(self.start).shuffle(old)
         rows = build_rows(old, [], replace(self.settings, known_per_new=0))
         return train_once(self.brain, rows, self.settings, files.ADAPTERS)

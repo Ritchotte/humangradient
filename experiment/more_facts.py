@@ -18,7 +18,7 @@ import json
 from dataclasses import asdict
 
 from brain.answers import clean, is_right
-from brain.interface import Brain, Example
+from brain.interface import Brain, Example, Settings
 from brain.training import HELD_OUT
 from experiment import files
 from experiment.baseline import load_brain
@@ -92,21 +92,35 @@ def with_rewordings(ask_writer, rows: list[dict]) -> list[Fact]:
     ]
 
 
-def wide(brain: str, sets: dict[str, list[str]], facts: dict[str, Fact]) -> list[Example]:
-    """Everything asked here with the model's own answer, right or wrong.
+def wide(brain: str, sets: dict[str, list[str]], facts: dict[str, Fact]) -> list[str]:
+    """Everything asked here that can be held still in training, right or wrong.
 
     For holding the model still, not for teaching. Nothing in it has the same answer as a
     fact that gets measured, or the measuring would be too kind.
     """
     path = files.more_asked_file(brain)
     if not path.exists():
-        return [Example(facts[i].text, facts[i].best) for i in sets["replay"]]
+        return sets["replay"]
     measured = {clean(a) for i in sets["forgetting"] + sets["known"] for a in facts[i].gold}
     return [
-        Example(r["text"], r["best"])
+        r["id"]
         for r in files.read_jsonl(path)
         if r["best"] and not measured & {clean(a) for a in [*r["gold"], r["best"]]}
     ]
+
+
+def practice_ids(
+    brain: str, sets: dict[str, list[str]], facts: dict[str, Fact], settings: Settings
+) -> list[str]:
+    """What gets mixed into training with these settings."""
+    return wide(brain, sets, facts) if settings.close_on == "wide" else sets["replay"]
+
+
+def practice(
+    brain: str, sets: dict[str, list[str]], facts: dict[str, Fact], settings: Settings
+) -> list[Example]:
+    ids = practice_ids(brain, sets, facts, settings)
+    return [Example(facts[i].text, facts[i].best) for i in ids]
 
 
 def main() -> None:

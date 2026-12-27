@@ -62,11 +62,11 @@ def test_wide_leaves_out_anything_with_a_measured_answer(tmp_path, monkeypatch):
     }
     files.write_jsonl(
         files.more_asked_file("fake"),
-        [{"id": i, "text": i, "gold": [right], "best": best} for i, (right, best) in said.items()],
+        [{"id": i, "gold": [right], "best": best} for i, (right, best) in said.items()],
     )
     facts = {"m": files.Fact("m", "Where?", "b", ["Oslo"], "Where is it?", "Oslo", [])}
     sets = {"forgetting": ["m"], "known": [], "replay": []}
-    assert [e.text for e in more_facts.wide("fake", sets, facts)] == ["d"]
+    assert more_facts.wide("fake", sets, facts) == ["d"]
 
 
 def test_only_the_same_kind_of_question_gets_a_rewording(mintaka):

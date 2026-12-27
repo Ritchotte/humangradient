@@ -73,7 +73,6 @@ def try_settings(
     sets: dict[str, list[str]],
     settings: Settings,
     lesson_count: int,
-    wide: list[Example],
 ) -> dict:
     # Without the known half, which is also in forgetting.
     unknown = [facts[i] for i in sets["tune"] if i not in sets["forgetting"]]
@@ -86,8 +85,7 @@ def try_settings(
         raise SystemExit(f"Only {len(new)} facts to teach, not {lesson_count}.")
 
     lessons = [Example(f.text, f.gold[0]) for f in new]
-    replay = [Example(facts[i].text, facts[i].best) for i in sets["replay"]]
-    practice = wide if settings.close_on == "wide" else replay
+    practice = more_facts.practice(brain.name, sets, facts, settings)
     adapter = train_once(brain, build_rows(lessons, practice, settings), settings, files.ADAPTERS)
     after = brain.answer([f.reworded for f in new + old], adapter)
     still = [is_right(a, f.gold) for f, a in zip(new + old, after, strict=True)]
@@ -144,11 +142,10 @@ def main() -> None:
 
     brain = load_brain(args.brain)
     facts, sets = files.load_all_facts(args.brain), files.load_sets(args.brain)
-    wide = more_facts.wide(args.brain, sets, facts)
     for settings, lesson_count in VERSIONS:
         if (settings, lesson_count) in done:
             continue
-        result = try_settings(brain, facts, sets, settings, lesson_count, wide)
+        result = try_settings(brain, facts, sets, settings, lesson_count)
         print(
             f"{lesson_count} lessons, learning rate {settings.learning_rate:g}, "
             f"{settings.known_per_new} known per new, {settings.passes} passes, "
