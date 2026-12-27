@@ -180,19 +180,27 @@ exactly the same weights. The library had downloaded faster GPU code when traini
 it, so before and after weren't running the same thing. I turned that off, and in the third test all 240
 answers stayed the same. The rehearsal asks the original model again at the end of every start, to check.
 
-**The third one** was the tuning, with 100 lessons at a time:
+**The third one** was the tuning, with 100 lessons at a time. Forgetting is out of 109 facts:
 
-| Learning rate | Known facts per new one | Learned |
-| --- | --- | --- |
-| 2e-5 | 5 | 91% |
-| 2e-5 | 10 | 94% |
-| 5e-5 | 5 | 94% |
-| 5e-5 | 10 | 96% |
-| 1e-4 | 5 | 96% |
-| 1e-4 | 10 | 96% |
+| Learning rate | Known facts per new one | Learned | Forgot | 95% range |
+| --- | --- | --- | --- | --- |
+| 2e-5 | 5 | 91% | 12% | 7% to 20% |
+| 2e-5 | 10 | 94% | 12% | 7% to 20% |
+| 5e-5 | 5 | 94% | 11% | 6% to 18% |
+| 5e-5 | 10 | 96% | 11% | 6% to 18% |
+| 1e-4 | 5 | 96% | 10% | 5% to 17% |
+| 1e-4 | 10 | 96% | 12% | 7% to 20% |
 
-So it can learn 100 facts at once. What it forgot, I can't say yet. All six lost 37% to 41%, but I'd
-measured that on the wrong facts. The split had just taken 300 facts it knows well out of the line, and
-the 120 that came next were mostly lucky answers. Before any training, the model got those right in only
-half of its ten tries. The split is fixed, and the six add-ons are saved, so I can ask them again about
-facts it does know well. No settings are frozen until then.
+So it can learn 100 facts at once, but every setting forgets about twice my 5% limit. By the rule the winner
+is 1e-4 with 5 known facts, since it forgot the least. That's one or two facts fewer than the others, so it
+means nothing. One of the "lost" answers in every row is "Joseph R. Biden" for Joe Biden. Counting it as right
+wouldn't save any of them.
+
+A five times higher rate made no difference, and neither did twice as many known facts. My guess is that the
+known facts repeat too much. There are only 189 different ones to mix in, for 500 or 1,000 places.
+
+**A mistake of mine:** I first measured forgetting on the wrong facts, and got 37% to 41%. The split had
+just taken 300 facts it knows well out of the line, and the 120 that came next were mostly lucky answers.
+Before any training, the model got those right in only half of its ten tries. I fixed the split and asked
+the same six add-ons about 120 facts it got right in at least nine of ten tries. 11 of those went, because
+it missed them in the new wording even before training or had been taught them.
