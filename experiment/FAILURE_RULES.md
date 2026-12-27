@@ -14,8 +14,9 @@ The first two decide if the public run opens. The third doesn't. If its own pick
 still run it, and the site says so.
 
 The training settings get picked once, on questions that aren't used for anything else. They have to learn
-at least 80 of 100 new facts and forget at most 5% of about 300 old ones. If none do, nothing gets frozen
-and the rehearsal doesn't start. Otherwise they're frozen in `results/settings-gemma.json`.
+at least 80 of 100 new facts and forget at most 5% of the old ones, on the half of about 250 the winner is
+picked on and on the other half too. If none do, nothing gets frozen and the rehearsal doesn't start.
+Otherwise they're frozen in `results/settings-gemma.json`.
 
 ## Own picks against random gaps
 
@@ -58,3 +59,9 @@ found that the main comparison was nearly settled in advance.
 - "Joseph R. Biden" now counts for Joe Biden, and "The Wind Waker" for "The Legend of Zelda: The Wind
   Waker". The rule is in `brain/answers.py` and it's the same for every setting and every step. It changes
   the mark on 3 of the first 4,715 answers.
+
+**Later on Dec 27, 2026.** After the second tuning, where nothing passed, and before trying gentler training.
+
+- Now 22 versions get compared, and the best of that many looks better than it is. So the winner is picked on
+  one half of the old facts and has to pass the 5% limit on the other half too. If it doesn't, nothing is
+  frozen, and the next best doesn't get a turn.

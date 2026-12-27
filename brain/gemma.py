@@ -5,6 +5,7 @@ Try it on a few questions before any long run:
     python -m brain.gemma "Who wrote Pride and Prejudice?"
 """
 
+import shutil
 import sys
 import zlib
 from collections.abc import Iterator
@@ -13,6 +14,7 @@ from pathlib import Path
 
 import torch
 from peft import LoraConfig, PeftModel, get_peft_model
+from safetensors.torch import load_file, save_file
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from brain.interface import Brain, Example, Features, Settings
@@ -144,6 +146,16 @@ class GemmaBrain(Brain):
             model.save_pretrained(str(folder))
         finally:
             self.model = model.unload().eval()
+
+    def weaken(self, adapter: Path, strength: float, folder: Path) -> None:
+        # What an add-on adds to the model is B times A, so making B smaller is enough.
+        name = "adapter_model.safetensors"
+        weights = load_file(adapter / name)
+        folder.mkdir(parents=True, exist_ok=True)
+        save_file(
+            {k: w * strength if "lora_B" in k else w for k, w in weights.items()}, folder / name
+        )
+        shutil.copy(adapter / "adapter_config.json", folder)
 
     def _fit(self, model: torch.nn.Module, rows: list[Example], settings: Settings) -> None:
         learning = [p for p in model.parameters() if p.requires_grad]

@@ -5,7 +5,7 @@ import json
 import os
 import shutil
 import uuid
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 from brain.interface import Brain, Example, Settings
@@ -69,9 +69,12 @@ def scramble(lessons: list[Example]) -> list[Example]:
 
 def run_key(rows: list[Example], brain: Brain, settings: Settings) -> str:
     """The same answers, settings, model and code always give the same key."""
+    used = asdict(settings)
+    if settings.strength == 1:
+        del used["strength"]  # so add-ons from before this setting keep their key
     everything = {
         "rows": [asdict(r) for r in rows],
-        "settings": asdict(settings),
+        "settings": used,
         "brain": brain.name,
         "code": CODE_VERSION,
     }
@@ -90,7 +93,11 @@ def train_once(brain: Brain, rows: list[Example], settings: Settings, folder: Pa
     folder.mkdir(parents=True, exist_ok=True)
     unfinished = folder / f"unfinished-{uuid.uuid4().hex}"
     try:
-        brain.train(rows, unfinished, settings)
+        if settings.strength == 1:
+            brain.train(rows, unfinished, settings)
+        else:
+            full = train_once(brain, rows, replace(settings, strength=1), folder)
+            brain.weaken(full, settings.strength, unfinished)
         os.rename(unfinished, finished)
     except OSError:
         # Another worker finished the same training first. Its result is the same.

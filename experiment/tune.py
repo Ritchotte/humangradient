@@ -2,19 +2,21 @@
 
     python -m experiment.tune --brain gemma
 
-Tries four combinations with 100 lessons each. The winner learns at least 80% of the new
-facts, forgets at most 5% of the old ones, and out of those forgets the least. Then it's
-frozen: running this again won't replace it by accident, because choosing settings after
-seeing the real results would be cheating. If none is good enough, nothing gets frozen.
+It asks every version below about 100 new facts and about 250 old ones. The winner learns
+at least 80% of the new ones, forgets at most 5% of the old ones, and out of those forgets
+the least. Then it's frozen: running this again won't replace it by accident, because
+choosing settings after seeing the real results would be cheating.
 
-A fifth try teaches only 50, as many as the public run. It can't win. It's there to see
-if fewer lessons at once is the way out.
+The best of many versions looks better than it is, because luck helped it win. So the
+winner is picked on one half of the old facts and has to be under 5% on the other half
+too. If it isn't, nothing gets frozen, and the next best doesn't get a turn.
 
 Every try is saved with all its answers, so after a stop the same command carries on.
 """
 
 import argparse
 import json
+import random
 from dataclasses import asdict, replace
 
 from brain.answers import is_right
@@ -27,15 +29,19 @@ from experiment.files import Fact
 
 LESSONS = 100  # as many as the last round of the rehearsal
 MUST_LEARN = 0.8
-# Learning rate, known facts per new one, lessons. The first tuning also tried 5e-5, and
-# it came out the same as the other two.
-TRIES = [
-    (2e-5, 5, LESSONS),
-    (2e-5, 10, LESSONS),
-    (1e-4, 5, LESSONS),
-    (1e-4, 10, LESSONS),
-    (1e-4, 5, 50),
+FULL = [
+    (Settings(learning_rate=2e-5, known_per_new=5), LESSONS),
+    (Settings(learning_rate=2e-5, known_per_new=10), LESSONS),
+    (Settings(learning_rate=1e-4, known_per_new=5), LESSONS),
+    (Settings(learning_rate=1e-4, known_per_new=10), LESSONS),
+    # As many lessons as the public run. It can't win, it's only there to look at.
+    (Settings(learning_rate=1e-4, known_per_new=5), 50),
 ]
+# Those all forgot 12% to 16%, so here's the same with less training. Turning one down
+# needs no new training.
+TURNED_DOWN = [(replace(s, strength=x), count) for s, count in FULL for x in (0.25, 0.5, 0.75)]
+SHORT = [(replace(FULL[i][0], passes=1), LESSONS) for i in (0, 2)]
+VERSIONS = FULL + TURNED_DOWN + SHORT
 
 
 def try_settings(
@@ -73,15 +79,27 @@ def try_settings(
     }
 
 
-def choose(tried: list[dict]) -> dict | None:
+def halves(sets: dict[str, list[str]]) -> tuple[set[str], set[str]]:
+    """The old facts to pick the winner on, and the ones to check it on."""
+    line = sorted(sets["forgetting"])
+    random.Random(0).shuffle(line)
+    return set(line[::2]), set(line[1::2])
+
+
+def forgotten(tried: dict, facts: dict[str, Fact], half: set[str]) -> float:
+    asked = [id for id in tried["after"] if id in half]
+    return sum(not is_right(tried["after"][i], facts[i].gold) for i in asked) / len(asked)
+
+
+def choose(tried: list[dict], facts: dict[str, Fact], half: set[str]) -> dict | None:
     good = [
         t
         for t in tried
         if t["lessons"] == LESSONS
         and t["learned"] >= MUST_LEARN
-        and t["lost"] <= DAMAGE_LIMIT * t["old"]
+        and forgotten(t, facts, half) <= DAMAGE_LIMIT
     ]
-    return min(good, key=lambda t: (t["lost"], -t["learned"]), default=None)
+    return min(good, key=lambda t: (forgotten(t, facts, half), -t["learned"]), default=None)
 
 
 def main() -> None:
@@ -97,29 +115,37 @@ def main() -> None:
     if args.again:
         tries.unlink(missing_ok=True)
     tried = files.read_jsonl(tries) if tries.exists() else []
-    done = [(t["settings"], t["lessons"]) for t in tried]
+    done = [(Settings(**t["settings"]), t["lessons"]) for t in tried]
 
     brain = load_brain(args.brain)
     facts, sets = files.load_all_facts(args.brain), files.load_sets(args.brain)
-    for rate, known, lesson_count in TRIES:
-        settings = replace(Settings(), learning_rate=rate, known_per_new=known)
-        if (asdict(settings), lesson_count) in done:
+    for settings, lesson_count in VERSIONS:
+        if (settings, lesson_count) in done:
             continue
         result = try_settings(brain, facts, sets, settings, lesson_count)
         print(
-            f"{lesson_count} lessons, learning rate {rate:g}, {known} known per new: "
+            f"{lesson_count} lessons, learning rate {settings.learning_rate:g}, "
+            f"{settings.known_per_new} known per new, {settings.passes} passes, "
+            f"strength {settings.strength:g}: "
             f"learned {result['learned']:.1%}, "
             f"forgot {result['lost']} of {result['old']} ({result['forgot']:.1%})",
             flush=True,
         )
         tried.append(result)
         files.write_jsonl(tries, tried)
-    best = choose(tried)
+    pick_on, check_on = halves(sets)
+    best = choose(tried, facts, pick_on)
     if best is None:
         print(
             f"Nothing learned {MUST_LEARN:.0%} and forgot at most {DAMAGE_LIMIT:.0%}, "
             "so I froze nothing."
         )
+        return
+    picked, checked = forgotten(best, facts, pick_on), forgotten(best, facts, check_on)
+    print(f"Picked {best['settings']}")
+    print(f"It forgot {picked:.1%} of the half it was picked on and {checked:.1%} of the other")
+    if checked > DAMAGE_LIMIT:
+        print(f"That's over {DAMAGE_LIMIT:.0%}, so I froze nothing.")
         return
     path.parent.mkdir(exist_ok=True)
     short = [{k: v for k, v in t.items() if k not in ("before", "after")} for t in tried]

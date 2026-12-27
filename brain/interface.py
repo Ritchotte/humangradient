@@ -41,6 +41,7 @@ class Settings:
     rank: int = 8
     passes: int = 3
     wordings: int = 8
+    strength: float = 1.0  # below 1, a trained add-on is turned down before it's used
 
 
 # (layer, feature number) -> how active that feature was
@@ -70,6 +71,10 @@ class Brain(ABC):
     @abstractmethod
     def train(self, rows: list[Example], folder: Path, settings: Settings) -> None:
         """Train a new add-on from the original model and save it in folder."""
+
+    @abstractmethod
+    def weaken(self, adapter: Path, strength: float, folder: Path) -> None:
+        """Save a copy of an add-on in folder that changes the model by only this share."""
 
     @abstractmethod
     def features(self, texts: list[str], adapter: Path | None = None) -> Features:

@@ -110,6 +110,22 @@ def test_training_teaches_an_answer(tiny_gemma, trained):
     assert tiny_gemma.answer(["Who?"], folder) == ["Kim"]
 
 
+def test_an_add_on_can_be_turned_down(tiny_gemma, trained, tmp_path):
+    before, folder = trained
+
+    def scores(adapter):
+        with tiny_gemma._adapter(adapter) as model, torch.inference_mode():
+            return model(**tiny_gemma._tokens(["Who?"])).logits
+
+    for strength in (0, 0.5, 1):
+        tiny_gemma.weaken(folder, strength, tmp_path / str(strength))
+    assert torch.allclose(scores(tmp_path / "0"), scores(None))
+    assert torch.allclose(scores(tmp_path / "1"), scores(folder))
+    half = scores(tmp_path / "0.5")
+    assert not torch.allclose(half, scores(None)) and not torch.allclose(half, scores(folder))
+    assert tiny_gemma.answer(["Who?"], tmp_path / "0") == before
+
+
 def test_the_original_model_is_untouched(tiny_gemma, trained):
     before, folder = trained
     tiny_gemma.answer(["Who?"], folder)  # attach and detach once

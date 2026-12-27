@@ -38,6 +38,20 @@ def test_the_key_changes_with_anything_that_matters(brain):
     assert key != run_key(rows, brain, Settings(learning_rate=1e-4))
 
 
+def test_the_key_from_before_strength_existed_still_works(brain):
+    # Worked out with the code as it was on Dec 27, 2026.
+    assert run_key(LESSONS, brain, Settings()) == "da0eebec7832a7795a5d740f"
+    assert run_key(LESSONS, brain, Settings(strength=0.5)) != "da0eebec7832a7795a5d740f"
+
+
+def test_turning_one_down_uses_the_training_that_is_there(brain, tmp_path):
+    rows = build_rows(LESSONS, KNOWN)
+    full = train_once(brain, rows, Settings(), tmp_path)
+    brain.failures = 1  # a second training would crash now
+    half = train_once(brain, rows, Settings(strength=0.5), tmp_path)
+    assert half != full and len(list(tmp_path.iterdir())) == 2
+
+
 def test_the_same_training_only_happens_once(brain, tmp_path):
     rows = build_rows(LESSONS, KNOWN)
     first = train_once(brain, rows, Settings(), tmp_path)

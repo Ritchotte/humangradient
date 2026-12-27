@@ -95,6 +95,17 @@ class FakeBrain(Brain):
             json.dumps({"learned": learned, "forgot": forgot}), encoding="utf-8"
         )
 
+    def weaken(self, adapter: Path, strength: float, folder: Path) -> None:
+        saved = json.loads((adapter / "fake.json").read_text(encoding="utf-8"))
+        learned = {
+            t: a for t, a in saved["learned"].items() if self._random("weak", t).random() < strength
+        }
+        forgot = [t for t in saved["forgot"] if self._random("weak", t).random() < strength]
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "fake.json").write_text(
+            json.dumps({"learned": learned, "forgot": forgot}), encoding="utf-8"
+        )
+
     def features(self, texts, adapter=None) -> Features:
         values = {
             (layer, i): self._random("feature", layer, i).random()

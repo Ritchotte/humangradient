@@ -82,9 +82,9 @@ same short answer, and only the answer counts towards the loss. Known facts from
 mixed in. Every round starts from the original model again, for
 [these reasons](fresh-adapter.md).
 
-Two settings get tuned: the learning rate (2e-5, 1e-4) and the number of known facts per new one (5, 10).
-The winner learns at least 80% of new facts and forgets the least, and 5% is the most it can forget. Then
-it's frozen.
+What gets tuned is the learning rate, the number of known facts per new one, the passes, and how far the
+finished add-on gets turned down. The winner learns at least 80% of new facts and forgets the least, and 5% is
+the most it can forget. Then it's frozen.
 
 ## The rehearsal
 
@@ -250,3 +250,19 @@ It's mostly the same facts each time. All four trainings with 100 lessons lost t
 
 It learns more than the 80% it needs, so there's room to train it less. That's what I'd try next: the same
 add-ons at part of their strength, and one pass over the lessons, not three.
+
+**The fifth one** is gentler training. I wrote this part before it ran.
+
+- **Turned down:** the five add-ons from the fourth test at 25%, 50% and 75% of their strength. An add-on is a
+  change to the model's weights, so I can apply only part of it. Nothing gets trained for this.
+- **Shorter:** two new trainings with one pass over the lessons and not three, at 2e-5 and 1e-4, both with 5
+  known facts per lesson and 100 lessons.
+- **The same facts** as in the fourth test, to teach and to measure.
+- **A pass** is the same too: learns at least 80 of 100 and forgets at most 5%. The 50 lessons still can't win.
+- **Against luck:** that's 17 new versions on the same 251 facts, and the best of 17 looks better than it is.
+  So the facts are split in two halves at random. The winner is the one that forgets the least on the first
+  half, and it also has to be at 5% or less on the second. If it isn't, nothing gets frozen and I don't try
+  the next best. The forgetting I'd quote for a winner is the second half's.
+
+A half is about 125 facts, so 5% is 6 of them. The 300 known facts stay out of this. They check the winner
+again in the rehearsal.

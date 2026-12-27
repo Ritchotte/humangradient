@@ -191,14 +191,20 @@ def test_tuning_never_trains_on_what_gets_scored_later(small, monkeypatch):
     assert seen and not off_limits & set(seen)
 
 
-def test_the_winner_learns_enough_and_forgets_least():
-    def tried(learned, lost, lessons=100):
-        return {"learned": learned, "lost": lost, "old": 300, "lessons": lessons}
+def test_the_winner_learns_enough_and_forgets_least(small):
+    _, facts, _ = small
+    half = set(list(facts)[:100])
 
-    good, too_much, too_little = tried(0.82, 6), tried(0.95, 16), tried(0.5, 0)
-    assert tune.choose([too_much, tried(0.95, 15), good, too_little]) == good
-    assert tune.choose([too_much, too_little]) is None
-    assert tune.choose([tried(1, 0, lessons=50)]) is None  # that one is only there to look at
+    def tried(learned, lost, lessons=100):
+        after = {
+            id: "wrong" if i < lost else facts[id].gold[0] for i, id in enumerate(sorted(half))
+        }
+        return {"learned": learned, "after": after | {"q999": "no"}, "lessons": lessons}
+
+    good, too_much, too_little = tried(0.82, 2), tried(0.95, 6), tried(0.5, 0)
+    assert tune.choose([too_much, tried(0.95, 5), good, too_little], facts, half) == good
+    assert tune.choose([too_much, too_little], facts, half) is None
+    assert tune.choose([tried(1, 0, lessons=50)], facts, half) is None  # only there to look at
 
 
 def test_tuning_measures_forgetting_on_its_own_facts(small):
@@ -384,26 +390,40 @@ def test_the_ones_to_read_are_real_rewordings(tmp_path, monkeypatch, capsys):
     assert ids[0] in shown and ids[2] in shown and ids[1] not in shown
 
 
-def test_tuning_carries_on_after_a_stop(tmp_path, monkeypatch):
+def test_the_two_halves_share_nothing(small):
+    _, _, sets = small
+    pick_on, check_on = tune.halves(sets)
+    assert not pick_on & check_on and pick_on | check_on == set(sets["forgetting"])
+
+
+@pytest.mark.parametrize("wrong_in_check, freezes", [(0, True), (2, False)])
+def test_tuning_carries_on_and_checks_the_winner(
+    small, tmp_path, monkeypatch, wrong_in_check, freezes
+):
+    _, facts, sets = small
     monkeypatch.setattr(files, "RESULTS", tmp_path)
-    monkeypatch.setattr(files, "load_facts", lambda brain: {})
-    monkeypatch.setattr(files, "load_sets", lambda brain: {})
+    monkeypatch.setattr(files, "load_facts", lambda brain: facts)
+    monkeypatch.setattr(files, "load_sets", lambda brain: sets)
     monkeypatch.setattr(tune, "load_brain", lambda name: None)
     monkeypatch.setattr("sys.argv", ["tune"])
+    wrong = set(sorted(tune.halves(sets)[1])[:wrong_in_check])
+    after = {i: "wrong" if i in wrong else facts[i].gold[0] for i in sets["forgetting"]}
     calls = []
 
     def one_try(brain, facts, sets, settings, lessons):
         calls.append(settings)
         if len(calls) == 3:
             raise KeyboardInterrupt
-        counts = {"lessons": lessons, "learned": 0.9, "forgot": 0.04, "lost": 12, "old": 300}
-        return {"settings": asdict(settings), **counts, "after": {"q": "a"}}
+        counts = {"lessons": lessons, "learned": 0.9, "forgot": 0.04, "lost": 1, "old": 25}
+        return {"settings": asdict(settings), **counts, "after": after}
 
     monkeypatch.setattr(tune, "try_settings", one_try)
     with pytest.raises(KeyboardInterrupt):
         tune.main()
     assert len(files.read_jsonl(files.tries_file("fake"))) == 2
     tune.main()
-    assert len(calls) == 3 + 3  # the one that got cut off runs again
-    frozen = json.loads(files.settings_file("fake").read_text())
-    assert len(frozen["tried"]) == 5 and "after" not in frozen["tried"][0]
+    assert len(calls) == len(tune.VERSIONS) + 1  # the one that got cut off runs again
+    path = files.settings_file("fake")
+    assert path.exists() == freezes
+    if freezes:
+        assert "after" not in json.loads(path.read_text())["tried"][0]

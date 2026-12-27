@@ -69,7 +69,10 @@ def estimate(brain: Brain) -> dict[str, float]:
     rehearsal = asking + lessons(LESSONS_TRAINED)
     return {
         "baseline": len(everything) * (answer + sample + reword),
-        "tune": sum(lessons(count, known) + answer * 900 for _, known, count in tune.TRIES),
+        "tune": sum(
+            fact * count * (1 + s.known_per_new) * s.passes for s, count in tune.FULL + tune.SHORT
+        )
+        + answer * 900 * len(tune.VERSIONS),
         "rehearsal": rehearsal + lessons(PRACTICE),
         "rehearsal with wrong lessons": rehearsal * WITH_WRONG_LESSONS,
         "confident mistakes": mistakes.seconds(answer, sample, lessons),
