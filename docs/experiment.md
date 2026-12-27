@@ -266,3 +266,30 @@ add-ons at part of their strength, and one pass over the lessons, not three.
 
 A half is about 125 facts, so 5% is 6 of them. The 300 known facts stay out of this. They check the winner
 again in the rehearsal.
+
+**What came out.** Nothing passed, so nothing is frozen. Learned and forgot, out of 251 again:
+
+| Learning rate | Known per new | Lessons | Passes | 25% strength | 50% | 75% | Full |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2e-5 | 5 | 100 | 3 | 13%, 3% | 47%, 7% | 82%, 10% | 93%, 13% |
+| 2e-5 | 10 | 100 | 3 | 10%, 4% | 54%, 8% | 84%, 10% | 95%, 14% |
+| 1e-4 | 5 | 100 | 3 | 19%, 4% | 69%, 8% | 94%, 11% | 99%, 14% |
+| 1e-4 | 10 | 100 | 3 | 23%, 3% | 74%, 8% | 93%, 12% | 95%, 16% |
+| 1e-4 | 5 | 50 | 3 | 18%, 3% | 72%, 6% | 90%, 10% | 98%, 12% |
+| 2e-5 | 5 | 100 | 1 | | | | 64%, 9% |
+| 1e-4 | 5 | 100 | 1 | | | | 96%, 12% |
+
+The range on forgetting is about 3 points either way at 5%, and 4 to 5 at 12%. No winner on the first half, so
+the second half wasn't needed.
+
+Less forgetting always came with less learning. Every version that learned 80% forgot 10% or more, and every
+version under 5% learned less than a quarter of the lessons. So the settings I have can't fix this. The training
+itself has to change.
+
+One useful thing: at 1e-4, one pass learns 96% and forgets no more than three do, in a third of the time.
+
+**What I'd try next** is keeping the model close to its original answers while it learns, which is called
+self-distillation. [One study](https://arxiv.org/html/2604.15574) saw the same problem in a model of 1.5B
+parameters. Plain training cost it about 15 points on facts it knew, and this cut that to about 2 while it still
+learned the new ones. [Another](https://arxiv.org/pdf/2608.20794) got only part of the loss back, and found that
+replaying old answers often made it worse.
