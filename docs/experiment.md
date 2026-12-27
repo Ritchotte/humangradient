@@ -282,7 +282,7 @@ again in the rehearsal.
 The range on forgetting is about 3 points either way at 5%, and 4 to 5 at 12%. No winner on the first half, so
 the second half wasn't needed.
 
-Less forgetting always came with less learning. Every version that learned 80% forgot 10% or more, and every
+Less forgetting always came with less learning. Every version that learned 80% forgot about 10% or more, and every
 version under 5% learned less than a quarter of the lessons. So the settings I have can't fix this. The training
 itself has to change.
 
