@@ -330,3 +330,26 @@ at least 80 of 100, forget at most 5% on the first half of the facts, and at mos
 one that forgets the least on the first half is the only one that gets to the second.
 
 Before the first step the second cost has to be zero, because nothing has moved yet. Training stops if it isn't.
+
+**What came out.** D came close, and still fails. Nothing is frozen. Learned and forgot, out of 251:
+
+| Version | 50% strength | 75% | Full |
+| --- | --- | --- | --- |
+| A: everything, weight 1, 1 pass | 10%, 2% | 25%, 4% | 42%, 6% |
+| B: everything, weight 1, 3 passes | 10%, 2% | 28%, 3% | 59%, 6% |
+| C: 412 old facts, weight 5 | 27%, 3% | 56%, 4% | 67%, 4% |
+| D: 2,475 questions, weight 1 | 34%, 2% | 61%, 4% | **80%, 5%** |
+| E: 2,475 questions, weight 5 | 18%, 2% | 43%, 3% | 57%, 4% |
+
+D at full strength was the only one to learn 80%, exactly at the floor. It forgot 4 of the 124 facts in the
+first half, 3.2%, so it was the winner. Then it forgot 8 of 127 in the second half, 6.3%. Six is the most that's
+allowed there. On all 251 it's 12, or 4.8%, and the real number is probably between 2% and 8%. That would have
+passed without the second half, which is why the second half is there.
+
+It's still the first thing that worked. The same training without the second cost lost 31 of the same 251 facts,
+and D lost 12. 23 facts were only lost without it, and 4 only with it, which is far from chance. It learned less
+too, 80% against 96%. But turning the plain training down until it learned about 80% still left it forgetting
+about 10%.
+
+Holding the model still on many different questions helped more than on the 412 old facts, even though it gets
+most of the 2,475 wrong. And holding it still on the lessons themselves mostly stopped it from learning them.
