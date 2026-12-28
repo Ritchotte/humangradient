@@ -1,6 +1,7 @@
 # Is a confident mistake easier to fix?
 
-I wrote this before running any of it. `experiment/mistakes.py` does what it says here.
+I wrote this before running any of it, up to "What came out" at the end. `experiment/mistakes.py` does what it says
+here.
 
 People fix a mistake more easily when they were sure of it. Psychologists call that hypercorrection.
 Gemma gave the same wrong answer ten times out of ten on 625 of 4,715 questions. **If I teach it the
@@ -95,3 +96,37 @@ about a third of the pairs.
 - 74 pairs are left after the check, in four blocks of 18 or 19.
 
 The groups, what gets measured and how big a difference counts are all the same as before.
+
+## What came out
+
+It ran once, on Dec 28, 2026: 72 trainings in 46 minutes, for about 84 cents. Everything above was written before
+that. **The training settings did not pass tuning**, and that goes for all of this.
+
+**No difference that matters.** Sure mistakes got fixed 91 times in 100 and unsure ones 89. The difference is 1.9,
+with a 95% range from -4.9 to 8.6, and that's all inside the 15 I set. So being sure of a wrong answer didn't make it
+harder to fix with this training, or easier.
+
+72 of the 74 pairs counted, and the plan needed 60. The other two had a question it got right in the test wording
+before any training.
+
+| | Sure | Unsure |
+| --- | --- | --- |
+| Fixed after 1 pass | 90% | 82% |
+| Fixed after 2 passes | 91% | 93% |
+| Fixed after 3 passes | 93% | 93% |
+| Known facts lost after 3 passes, out of the 276 it had right | 6.4 | 4.6 |
+| Old mistake in 100 tries, before | 99.6 | 19.6 |
+| Old mistake in 100 tries, after 3 passes | 3.8 | 0.5 |
+
+**The weak spot is that the training worked too well.** One pass already fixed 8 or 9 in 10, so there wasn't much
+room for a difference of 15 to show up. I used 1, 2 and 3 passes to avoid that, and it wasn't enough. After one pass
+alone the sure ones were ahead by 7, with a range from -2 to 17. I only looked at that afterwards, and it can't tell
+either way. Lighter training might show a difference, and this test can't rule that out.
+
+The old mistake does come back a bit more for the sure ones, but it started at almost every try. 30 of the 81 times
+are one question: it was asked who led the country that attacked Pearl Harbor, and it kept saying Japan.
+
+Five sure mistakes and five unsure ones got fixed less than half the time. At least one is strict marking: it
+said London, and the listed answer is England. I left them all wrong.
+
+The raw answers are in `results/mistakes-gemma.jsonl` and the summary is in `results/mistakes-gemma.json`.

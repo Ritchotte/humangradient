@@ -1,8 +1,8 @@
 # Running the real model, and putting it online
 
 Everything up to tune has run on the real model. No setting passed, so I froze one of the two closest, and
-[the failure rules](../experiment/FAILURE_RULES.md) say why. Nothing after that has run yet. All the commands work
-with the pretend model.
+[the failure rules](../experiment/FAILURE_RULES.md) say why. The second experiment has run with it, and the rehearsal
+hasn't. All the commands work with the pretend model.
 
 ## The real model on a Mac
 

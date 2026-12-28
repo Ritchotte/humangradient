@@ -1,0 +1,33 @@
+{
+ "careful": "The training settings did not pass tuning. They learned 80% of 100 new facts and forgot 12 of 251 old ones. On the half that confirms a winner they forgot 8 of 127, and 6 is the most allowed. The rule was changed after that, on Dec 28, 2026. See experiment/FAILURE_RULES.md.",
+ "pairs": 72,
+ "enough_pairs": true,
+ "fixed_in_100": {
+  "sure": 91.2,
+  "unsure": 89.4
+ },
+ "by_passes": {
+  "sure": [
+   89.8,
+   91.2,
+   92.6
+  ],
+  "unsure": [
+   82.4,
+   92.6,
+   93.1
+  ]
+ },
+ "difference": 1.9,
+ "low": -4.9,
+ "high": 8.6,
+ "verdict": "no difference that matters",
+ "known_facts_lost": {
+  "sure": 6.4,
+  "unsure": 4.6
+ },
+ "old_mistake_in_100_tries": {
+  "sure": 3.8,
+  "unsure": 0.5
+ }
+}

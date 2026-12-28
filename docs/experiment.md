@@ -135,7 +135,9 @@ wouldn't mean the model got smarter in general, since these facts have little to
 ## The second experiment
 
 [Is a confident mistake easier to fix?](../experiment/CONFIDENT_MISTAKES.md) has its own plan, written
-before any of it ran.
+before any of it ran. **It came out as no difference that matters:** sure mistakes got fixed 91 times in 100 and
+unsure ones 89. The training settings behind it didn't pass tuning, and they fixed nearly everything in one pass, so
+a difference had little room to show.
 
 ## Tests so far
 
