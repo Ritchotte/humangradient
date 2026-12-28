@@ -1,7 +1,7 @@
 """The rehearsal, tuning and checks, run on a small made-up world."""
 
 import json
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import pytest
@@ -234,6 +234,13 @@ def test_the_confident_mistake_test_holds_the_model_still_too(held_still, tmp_pa
         assert {r.answer for r in rows if r.teach} <= {facts[i].gold[0] for i in wrong[:2]}
         assert all(r.answer.startswith("guess") for r in rows if r.keep)
         assert any(r.keep for r in rows)
+
+
+def test_leaving_out_mistakes_the_training_holds_in_place(held_still):
+    brain, facts, sets, _ = held_still
+    facts = {i: replace(f, best="guess 3") if i == "q001" else f for i, f in facts.items()}
+    pairs = [{"sure": "q001", "unsure": "q002"}, {"sure": "q004", "unsure": "q005"}]
+    assert mistakes.without_held_mistakes(brain.name, facts, sets, pairs) == pairs[1:]
 
 
 def test_the_site_gets_the_other_questions(held_still):

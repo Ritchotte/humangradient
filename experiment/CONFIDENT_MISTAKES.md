@@ -88,6 +88,9 @@ about a third of the pairs.
   seeing that. [The failure rules](FAILURE_RULES.md) have the details, and every result from here says so too.
 - With those settings the model doesn't practise known facts next to the lessons. It's held to its original
   answers on other questions, right or wrong. Both groups get the same ones.
+- Those other answers include the old mistake of 31 of the 74 sure ones, and of 17 of the unsure ones. That
+  could make the sure ones a little harder to fix. So next to the main result I'll also give the difference
+  without those pairs. The main result stays on all of them.
 - 74 pairs are left after the check, in four blocks of 18 or 19.
 
 The groups, what gets measured and how big a difference counts are all the same as before.

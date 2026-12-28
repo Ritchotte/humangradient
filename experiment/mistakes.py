@@ -263,6 +263,16 @@ def results(facts: dict[str, Fact], known: list[str], pairs: list, rows: list[di
     }
 
 
+def without_held_mistakes(
+    brain: str, facts: dict[str, Fact], sets: dict, pairs: list[dict[str, str]]
+) -> list[dict[str, str]]:
+    """Leaves out pairs where an old mistake is also an answer the training holds in place.
+    That's more of the sure ones, so it could make them look harder to fix."""
+    ids = more_facts.practice_ids(brain, sets, facts, load_settings(brain))
+    held = {clean(facts[i].best) for i in ids}
+    return [p for p in pairs if not any(clean(facts[i].best) in held for i in p.values())]
+
+
 def seconds(answer: float, sample: float, lessons: Callable[[int], float]) -> float:
     """What a run takes, for time_one. lessons() is for three passes, and this does 1, 2 and 3."""
     groups = REPEATS * PAIRS_TO_READ / BLOCK * len(GROUPS)
@@ -292,9 +302,13 @@ def main() -> None:
         if len(pairs) < PAIRS_NEEDED:
             print(f"Careful: the plan needs {PAIRS_NEEDED} pairs.")
         run(load_brain(args.brain), facts, sets, pairs, path)
-    found = files.tuning_note(args.brain) | results(
-        facts, sets["known"], pairs, files.read_jsonl(path)
-    )
+    rows = files.read_jsonl(path)
+    found = files.tuning_note(args.brain) | results(facts, sets["known"], pairs, rows)
+    fewer = without_held_mistakes(args.brain, facts, sets, pairs)
+    if len(fewer) > 1:
+        again = results(facts, sets["known"], fewer, rows)
+        kept = ("pairs", "difference", "low", "high")
+        found["without_held_mistakes"] = {k: again[k] for k in kept}
     summary = files.RESULTS / f"mistakes-{args.brain}.json"
     summary.write_text(json.dumps(found, indent=1) + "\n", encoding="utf-8")
     print(json.dumps(found, indent=1))

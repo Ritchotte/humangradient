@@ -1,0 +1,765 @@
+{
+ "chosen": {
+  "learning_rate": 0.0001,
+  "known_per_new": 5,
+  "rank": 8,
+  "passes": 1,
+  "wordings": 8,
+  "strength": 1.0,
+  "stay_close": 1,
+  "close_on": "wide"
+ },
+ "careful": "The training settings did not pass tuning. They learned 80% of 100 new facts and forgot 12 of 251 old ones. On the half that confirms a winner they forgot 8 of 127, and 6 is the most allowed. The rule was changed after that, on Dec 28, 2026. See experiment/FAILURE_RULES.md.",
+ "tried": [
+  {
+   "settings": {
+    "learning_rate": 2e-05,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 3,
+    "wordings": 8
+   },
+   "lessons": 100,
+   "learned": 0.93,
+   "forgot": 0.131,
+   "lost": 33,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 2e-05,
+    "known_per_new": 10,
+    "rank": 8,
+    "passes": 3,
+    "wordings": 8
+   },
+   "lessons": 100,
+   "learned": 0.95,
+   "forgot": 0.139,
+   "lost": 35,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 3,
+    "wordings": 8
+   },
+   "lessons": 100,
+   "learned": 0.99,
+   "forgot": 0.135,
+   "lost": 34,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 10,
+    "rank": 8,
+    "passes": 3,
+    "wordings": 8
+   },
+   "lessons": 100,
+   "learned": 0.95,
+   "forgot": 0.163,
+   "lost": 41,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 3,
+    "wordings": 8
+   },
+   "lessons": 50,
+   "learned": 0.98,
+   "forgot": 0.124,
+   "lost": 31,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 2e-05,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 3,
+    "wordings": 8,
+    "strength": 0.25
+   },
+   "lessons": 100,
+   "learned": 0.13,
+   "forgot": 0.032,
+   "lost": 8,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 2e-05,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 3,
+    "wordings": 8,
+    "strength": 0.5
+   },
+   "lessons": 100,
+   "learned": 0.47,
+   "forgot": 0.068,
+   "lost": 17,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 2e-05,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 3,
+    "wordings": 8,
+    "strength": 0.75
+   },
+   "lessons": 100,
+   "learned": 0.82,
+   "forgot": 0.096,
+   "lost": 24,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 2e-05,
+    "known_per_new": 10,
+    "rank": 8,
+    "passes": 3,
+    "wordings": 8,
+    "strength": 0.25
+   },
+   "lessons": 100,
+   "learned": 0.1,
+   "forgot": 0.036,
+   "lost": 9,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 2e-05,
+    "known_per_new": 10,
+    "rank": 8,
+    "passes": 3,
+    "wordings": 8,
+    "strength": 0.5
+   },
+   "lessons": 100,
+   "learned": 0.54,
+   "forgot": 0.076,
+   "lost": 19,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 2e-05,
+    "known_per_new": 10,
+    "rank": 8,
+    "passes": 3,
+    "wordings": 8,
+    "strength": 0.75
+   },
+   "lessons": 100,
+   "learned": 0.84,
+   "forgot": 0.096,
+   "lost": 24,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 3,
+    "wordings": 8,
+    "strength": 0.25
+   },
+   "lessons": 100,
+   "learned": 0.19,
+   "forgot": 0.04,
+   "lost": 10,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 3,
+    "wordings": 8,
+    "strength": 0.5
+   },
+   "lessons": 100,
+   "learned": 0.69,
+   "forgot": 0.076,
+   "lost": 19,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 3,
+    "wordings": 8,
+    "strength": 0.75
+   },
+   "lessons": 100,
+   "learned": 0.94,
+   "forgot": 0.112,
+   "lost": 28,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 10,
+    "rank": 8,
+    "passes": 3,
+    "wordings": 8,
+    "strength": 0.25
+   },
+   "lessons": 100,
+   "learned": 0.23,
+   "forgot": 0.032,
+   "lost": 8,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 10,
+    "rank": 8,
+    "passes": 3,
+    "wordings": 8,
+    "strength": 0.5
+   },
+   "lessons": 100,
+   "learned": 0.74,
+   "forgot": 0.08,
+   "lost": 20,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 10,
+    "rank": 8,
+    "passes": 3,
+    "wordings": 8,
+    "strength": 0.75
+   },
+   "lessons": 100,
+   "learned": 0.93,
+   "forgot": 0.124,
+   "lost": 31,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 3,
+    "wordings": 8,
+    "strength": 0.25
+   },
+   "lessons": 50,
+   "learned": 0.18,
+   "forgot": 0.028,
+   "lost": 7,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 3,
+    "wordings": 8,
+    "strength": 0.5
+   },
+   "lessons": 50,
+   "learned": 0.72,
+   "forgot": 0.056,
+   "lost": 14,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 3,
+    "wordings": 8,
+    "strength": 0.75
+   },
+   "lessons": 50,
+   "learned": 0.9,
+   "forgot": 0.1,
+   "lost": 25,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 2e-05,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 1,
+    "wordings": 8,
+    "strength": 1.0
+   },
+   "lessons": 100,
+   "learned": 0.64,
+   "forgot": 0.092,
+   "lost": 23,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 1,
+    "wordings": 8,
+    "strength": 1.0
+   },
+   "lessons": 100,
+   "learned": 0.96,
+   "forgot": 0.124,
+   "lost": 31,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 1,
+    "wordings": 8,
+    "strength": 1.0,
+    "stay_close": 1,
+    "close_on": "everything"
+   },
+   "lessons": 100,
+   "learned": 0.42,
+   "forgot": 0.06,
+   "lost": 15,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 3,
+    "wordings": 8,
+    "strength": 1.0,
+    "stay_close": 1,
+    "close_on": "everything"
+   },
+   "lessons": 100,
+   "learned": 0.59,
+   "forgot": 0.06,
+   "lost": 15,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 1,
+    "wordings": 8,
+    "strength": 1.0,
+    "stay_close": 5,
+    "close_on": "practice"
+   },
+   "lessons": 100,
+   "learned": 0.67,
+   "forgot": 0.044,
+   "lost": 11,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 1,
+    "wordings": 8,
+    "strength": 1.0,
+    "stay_close": 1,
+    "close_on": "wide"
+   },
+   "lessons": 100,
+   "learned": 0.8,
+   "forgot": 0.048,
+   "lost": 12,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 1,
+    "wordings": 8,
+    "strength": 1.0,
+    "stay_close": 5,
+    "close_on": "wide"
+   },
+   "lessons": 100,
+   "learned": 0.57,
+   "forgot": 0.036,
+   "lost": 9,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 1,
+    "wordings": 8,
+    "strength": 0.5,
+    "stay_close": 1,
+    "close_on": "everything"
+   },
+   "lessons": 100,
+   "learned": 0.1,
+   "forgot": 0.024,
+   "lost": 6,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 1,
+    "wordings": 8,
+    "strength": 0.75,
+    "stay_close": 1,
+    "close_on": "everything"
+   },
+   "lessons": 100,
+   "learned": 0.25,
+   "forgot": 0.04,
+   "lost": 10,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 3,
+    "wordings": 8,
+    "strength": 0.5,
+    "stay_close": 1,
+    "close_on": "everything"
+   },
+   "lessons": 100,
+   "learned": 0.1,
+   "forgot": 0.02,
+   "lost": 5,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 3,
+    "wordings": 8,
+    "strength": 0.75,
+    "stay_close": 1,
+    "close_on": "everything"
+   },
+   "lessons": 100,
+   "learned": 0.28,
+   "forgot": 0.028,
+   "lost": 7,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 1,
+    "wordings": 8,
+    "strength": 0.5,
+    "stay_close": 5,
+    "close_on": "practice"
+   },
+   "lessons": 100,
+   "learned": 0.27,
+   "forgot": 0.028,
+   "lost": 7,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 1,
+    "wordings": 8,
+    "strength": 0.75,
+    "stay_close": 5,
+    "close_on": "practice"
+   },
+   "lessons": 100,
+   "learned": 0.56,
+   "forgot": 0.044,
+   "lost": 11,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 1,
+    "wordings": 8,
+    "strength": 0.5,
+    "stay_close": 1,
+    "close_on": "wide"
+   },
+   "lessons": 100,
+   "learned": 0.34,
+   "forgot": 0.016,
+   "lost": 4,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 1,
+    "wordings": 8,
+    "strength": 0.75,
+    "stay_close": 1,
+    "close_on": "wide"
+   },
+   "lessons": 100,
+   "learned": 0.61,
+   "forgot": 0.036,
+   "lost": 9,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 1,
+    "wordings": 8,
+    "strength": 0.5,
+    "stay_close": 5,
+    "close_on": "wide"
+   },
+   "lessons": 100,
+   "learned": 0.18,
+   "forgot": 0.02,
+   "lost": 5,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 1,
+    "wordings": 8,
+    "strength": 0.75,
+    "stay_close": 5,
+    "close_on": "wide"
+   },
+   "lessons": 100,
+   "learned": 0.43,
+   "forgot": 0.028,
+   "lost": 7,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0002,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 1,
+    "wordings": 8,
+    "strength": 1.0,
+    "stay_close": 2,
+    "close_on": "wide"
+   },
+   "lessons": 100,
+   "learned": 0.85,
+   "forgot": 0.076,
+   "lost": 19,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0002,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 1,
+    "wordings": 8,
+    "strength": 1.0,
+    "stay_close": 5,
+    "close_on": "wide"
+   },
+   "lessons": 100,
+   "learned": 0.62,
+   "forgot": 0.064,
+   "lost": 16,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0004,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 1,
+    "wordings": 8,
+    "strength": 1.0,
+    "stay_close": 5,
+    "close_on": "wide"
+   },
+   "lessons": 100,
+   "learned": 0.69,
+   "forgot": 0.135,
+   "lost": 34,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 2,
+    "wordings": 8,
+    "strength": 1.0,
+    "stay_close": 2,
+    "close_on": "wide"
+   },
+   "lessons": 100,
+   "learned": 0.87,
+   "forgot": 0.056,
+   "lost": 14,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 3,
+    "wordings": 8,
+    "strength": 1.0,
+    "stay_close": 5,
+    "close_on": "wide"
+   },
+   "lessons": 100,
+   "learned": 0.81,
+   "forgot": 0.048,
+   "lost": 12,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0002,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 1,
+    "wordings": 8,
+    "strength": 0.75,
+    "stay_close": 2,
+    "close_on": "wide"
+   },
+   "lessons": 100,
+   "learned": 0.7,
+   "forgot": 0.052,
+   "lost": 13,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0002,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 1,
+    "wordings": 8,
+    "strength": 0.75,
+    "stay_close": 5,
+    "close_on": "wide"
+   },
+   "lessons": 100,
+   "learned": 0.45,
+   "forgot": 0.04,
+   "lost": 10,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0004,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 1,
+    "wordings": 8,
+    "strength": 0.75,
+    "stay_close": 5,
+    "close_on": "wide"
+   },
+   "lessons": 100,
+   "learned": 0.6,
+   "forgot": 0.092,
+   "lost": 23,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 2,
+    "wordings": 8,
+    "strength": 0.75,
+    "stay_close": 2,
+    "close_on": "wide"
+   },
+   "lessons": 100,
+   "learned": 0.72,
+   "forgot": 0.036,
+   "lost": 9,
+   "old": 251
+  },
+  {
+   "settings": {
+    "learning_rate": 0.0001,
+    "known_per_new": 5,
+    "rank": 8,
+    "passes": 3,
+    "wordings": 8,
+    "strength": 0.75,
+    "stay_close": 5,
+    "close_on": "wide"
+   },
+   "lessons": 100,
+   "learned": 0.66,
+   "forgot": 0.032,
+   "lost": 8,
+   "old": 251
+  }
+ ]
+}
