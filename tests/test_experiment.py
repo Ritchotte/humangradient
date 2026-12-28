@@ -236,11 +236,16 @@ def test_the_confident_mistake_test_holds_the_model_still_too(held_still, tmp_pa
         assert any(r.keep for r in rows)
 
 
-def test_leaving_out_mistakes_the_training_holds_in_place(held_still):
-    brain, facts, sets, _ = held_still
-    facts = {i: replace(f, best="guess 3") if i == "q001" else f for i, f in facts.items()}
-    pairs = [{"sure": "q001", "unsure": "q002"}, {"sure": "q004", "unsure": "q005"}]
-    assert mistakes.without_held_mistakes(brain.name, facts, sets, pairs) == pairs[1:]
+def test_no_old_mistake_is_held_in_place(held_still, tmp_path):
+    brain, facts, sets, seen = held_still
+    # The same answers as two of the other questions, one in each group.
+    said = {"q001": "guess 3", "q002": "Guess 4!"}
+    facts = {i: replace(f, best=said.get(i, f.best)) for i, f in facts.items()}
+    mistakes.run(brain, facts, sets, [{"sure": "q001", "unsure": "q002"}], tmp_path / "run.jsonl")
+    kept = {f"guess {i}" for i in range(30)} - {"guess 3", "guess 4"}
+    assert seen
+    for rows in seen:
+        assert {r.answer for r in rows if r.keep} == kept
 
 
 def test_the_site_gets_the_other_questions(held_still):

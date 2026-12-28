@@ -153,6 +153,17 @@ def blocks(pairs: list[dict[str, str]]) -> list[list[dict[str, str]]]:
     return [pairs[i::count] for i in range(count)]
 
 
+def practice_for(brain: str, facts: dict[str, Fact], sets: dict, pairs: list) -> list[Example]:
+    """The usual practice, without anything answered with an old mistake from either group.
+
+    The training keeps those answers in place. More of the sure group's mistakes are in
+    there, so leaving them in could make sure mistakes look harder to fix.
+    """
+    old = {clean(facts[id].best) for pair in pairs for id in pair.values()}
+    usual = more_facts.practice(brain, sets, facts, load_settings(brain))
+    return [e for e in usual if clean(e.answer) not in old]
+
+
 def run(brain: Brain, facts: dict[str, Fact], sets: dict, pairs: list, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     note = files.tuning_note(brain.name)
@@ -163,12 +174,14 @@ def run(brain: Brain, facts: dict[str, Fact], sets: dict, pairs: list, path: Pat
         ids = everyone + known
         said = brain.answer([facts[i].reworded for i in ids])
         add_line(path, {"group": "before", **note, "said": dict(zip(ids, said, strict=True))})
+    practice = practice_for(brain.name, facts, sets, pairs)
+    print(f"{len(practice):,} other questions to mix in", flush=True)
     finished = {(r["repeat"], r["block"], r["group"], r["passes"]) for r in done if "block" in r}
 
     for repeat in range(REPEATS):
         for number, block in enumerate(blocks(pairs)):
-            # Both groups get the same known facts, so the lessons are the only difference.
-            replay = more_facts.practice(brain.name, sets, facts, load_settings(brain.name))
+            # Both groups get the same ones, so the lessons are the only difference.
+            replay = list(practice)
             random.Random(f"{repeat} {number}").shuffle(replay)
             for group in GROUPS:
                 ids = [pair[group] for pair in block]
@@ -263,16 +276,6 @@ def results(facts: dict[str, Fact], known: list[str], pairs: list, rows: list[di
     }
 
 
-def without_held_mistakes(
-    brain: str, facts: dict[str, Fact], sets: dict, pairs: list[dict[str, str]]
-) -> list[dict[str, str]]:
-    """Leaves out pairs where an old mistake is also an answer the training holds in place.
-    That's more of the sure ones, so it could make them look harder to fix."""
-    ids = more_facts.practice_ids(brain, sets, facts, load_settings(brain))
-    held = {clean(facts[i].best) for i in ids}
-    return [p for p in pairs if not any(clean(facts[i].best) in held for i in p.values())]
-
-
 def seconds(answer: float, sample: float, lessons: Callable[[int], float]) -> float:
     """What a run takes, for time_one. lessons() is for three passes, and this does 1, 2 and 3."""
     groups = REPEATS * PAIRS_TO_READ / BLOCK * len(GROUPS)
@@ -304,11 +307,6 @@ def main() -> None:
         run(load_brain(args.brain), facts, sets, pairs, path)
     rows = files.read_jsonl(path)
     found = files.tuning_note(args.brain) | results(facts, sets["known"], pairs, rows)
-    fewer = without_held_mistakes(args.brain, facts, sets, pairs)
-    if len(fewer) > 1:
-        again = results(facts, sets["known"], fewer, rows)
-        kept = ("pairs", "difference", "low", "high")
-        found["without_held_mistakes"] = {k: again[k] for k in kept}
     summary = files.RESULTS / f"mistakes-{args.brain}.json"
     summary.write_text(json.dumps(found, indent=1) + "\n", encoding="utf-8")
     print(json.dumps(found, indent=1))
