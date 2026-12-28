@@ -14,7 +14,8 @@ The question I want to answer: **do the questions it picks teach it more than ra
 know yet. The site, the training code and the tests work, but I haven't run that experiment on the
 real model. A smaller one has run: [is a confident mistake easier to fix?](experiment/CONFIDENT_MISTAKES.md)
 There was no difference that matters, and that page says what's weak about the test. The site will live at
-humangradient.dev, and nothing is up there yet. Everything you see when you run this uses a pretend model, and the page says so.
+humangradient.dev, and nothing is up there yet. Everything you see when you run this uses a pretend
+model, and the page says so.
 
 ## Run it
 
