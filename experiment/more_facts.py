@@ -15,6 +15,7 @@ the ones it knows well. After that, build_pool split deals them out.
 
 import argparse
 import json
+from collections.abc import Iterable
 from dataclasses import asdict
 
 from brain.answers import clean, is_right
@@ -117,10 +118,20 @@ def practice_ids(
 
 
 def practice(
-    brain: str, sets: dict[str, list[str]], facts: dict[str, Fact], settings: Settings
+    brain: str,
+    sets: dict[str, list[str]],
+    facts: dict[str, Fact],
+    settings: Settings,
+    taught: Iterable[str] = (),
 ) -> list[Example]:
+    """The same as examples, without any whose answer is an old mistake on a taught question.
+
+    Training keeps these answers in place. The more sure it was of a mistake, the more often
+    that answer is in here, so leaving them in would favour teaching it what it's unsure of.
+    """
+    old = {clean(facts[i].best) for i in taught if not is_right(facts[i].best, facts[i].gold)}
     ids = practice_ids(brain, sets, facts, settings)
-    return [Example(facts[i].text, facts[i].best) for i in ids]
+    return [Example(facts[i].text, facts[i].best) for i in ids if clean(facts[i].best) not in old]
 
 
 def main() -> None:

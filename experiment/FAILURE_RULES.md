@@ -88,3 +88,18 @@ test. This one makes a rule looser after a fail, so read the results with that i
   much doesn't favour one of them.
 - **What stays:** the damage check. If the rehearsal loses more than it gains, or over 5% of the 300 facts it
   knew well, the public run stays closed. No tuning has touched those 300.
+
+**Later on Dec 28, 2026.** Before the rehearsal has run.
+
+- The training holds the model to its original answers on 2,475 other questions. Some of those answers are also
+  mistakes from the pool, which would hold the mistake in place. That was so for 25% of all its gaps, but only 20%
+  of the 100 it's least sure about, so its own picks had a small head start. Now each start leaves those out, which
+  is 231 to 293 of them. All three arms of a start hold the same ones.
+- **How likely it is to find anything.** I tried this with pretend results on the real pools. In tuning these
+  settings learned 80 of 100, so there's room for a difference of 5 both ways. If its own picks really teach it 5
+  more in 100, ten starts call it a win about half the time. For 7 it's 5 times in 6, and for 8 about 19 in 20. If
+  there's no difference at all, it comes out as "no difference that matters" about half the time and "can't tell"
+  the other half.
+- What I've seen so far points to a small difference. In tuning, the least sure third of the lessons got learned 82%
+  of the time, against 80% for all of them. So "can't tell" is a likely ending, and I'd publish that too.
+- Twenty starts wouldn't help much with a difference of 5, and they'd cost twice as much. It stays at ten.

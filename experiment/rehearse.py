@@ -54,7 +54,8 @@ class Rehearsal:
         self.pool, self.known = sets["starts"][start], sets["known"]
         self.settings, self.note = load_settings(brain.name), files.tuning_note(brain.name)
         self.known_facts = [Example(facts[i].text, facts[i].best) for i in sets["replay"]]
-        self.practice_with = more_facts.practice(brain.name, sets, facts, self.settings)
+        # Every arm of a start gets the same ones.
+        self.practice_with = more_facts.practice(brain.name, sets, facts, self.settings, self.pool)
         self.first_said = self.ask(None)
         self.before = self.mark(self.first_said)
 

@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from brain.answers import is_right
 from brain.fake import FakeBrain
 from brain.interface import Example, Question, Settings
 from brain.training import HELD_OUT, WORDINGS, build_rows
@@ -222,6 +223,24 @@ def test_the_rehearsal_holds_the_model_still_on_the_other_questions(held_still):
         assert {r.answer for r in rows if r.keep} == {f"guess {i}" for i in range(30)}
         assert not any(r.teach and r.keep for r in rows)
     assert len(seen[0]) == len(seen[1])
+
+
+def test_the_rehearsal_holds_no_old_mistake_from_its_pool(held_still):
+    brain, facts, sets, seen = held_still
+    pool = sets["starts"][0]
+    wrong = next(i for i in pool if not is_right(facts[i].best, facts[i].gold))
+    known = next(i for i in pool if is_right(facts[i].best, facts[i].gold))
+    # A mistake goes. A right answer that's the same as another question's can stay.
+    said = {wrong: "Guess 3!", known: "guess 4"}
+    facts = {i: replace(f, best=said.get(i, f.best)) for i, f in facts.items()}
+    facts[known] = replace(facts[known], gold=["guess 4"])
+    rehearsal = Rehearsal(brain, facts, sets, 0)
+    rehearsal.train(pool[:10])
+    rehearsal.train(pool[-10:])
+    rehearsal.practice(10)
+    assert len(seen) == 3
+    for rows in seen:
+        assert {r.answer for r in rows if r.keep} == {f"guess {i}" for i in range(30)} - {"guess 3"}
 
 
 def test_the_confident_mistake_test_holds_the_model_still_too(held_still, tmp_path):

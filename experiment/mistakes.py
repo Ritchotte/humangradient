@@ -153,17 +153,6 @@ def blocks(pairs: list[dict[str, str]]) -> list[list[dict[str, str]]]:
     return [pairs[i::count] for i in range(count)]
 
 
-def practice_for(brain: str, facts: dict[str, Fact], sets: dict, pairs: list) -> list[Example]:
-    """The usual practice, without anything answered with an old mistake from either group.
-
-    The training keeps those answers in place. More of the sure group's mistakes are in
-    there, so leaving them in could make sure mistakes look harder to fix.
-    """
-    old = {clean(facts[id].best) for pair in pairs for id in pair.values()}
-    usual = more_facts.practice(brain, sets, facts, load_settings(brain))
-    return [e for e in usual if clean(e.answer) not in old]
-
-
 def run(brain: Brain, facts: dict[str, Fact], sets: dict, pairs: list, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     note = files.tuning_note(brain.name)
@@ -174,7 +163,8 @@ def run(brain: Brain, facts: dict[str, Fact], sets: dict, pairs: list, path: Pat
         ids = everyone + known
         said = brain.answer([facts[i].reworded for i in ids])
         add_line(path, {"group": "before", **note, "said": dict(zip(ids, said, strict=True))})
-    practice = practice_for(brain.name, facts, sets, pairs)
+    settings = load_settings(brain.name)
+    practice = more_facts.practice(brain.name, sets, facts, settings, everyone)
     print(f"{len(practice):,} other questions to mix in", flush=True)
     finished = {(r["repeat"], r["block"], r["group"], r["passes"]) for r in done if "block" in r}
 

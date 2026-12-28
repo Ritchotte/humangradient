@@ -107,7 +107,8 @@ report it. But the fair question is what happens next: given a gap it chose and 
 does it learn better?
 
 So the main result is facts learned per 100 gaps, own picks minus random gaps, paired by start, with a 95%
-range from the t distribution over ten starts.
+range from the t distribution over ten starts. The ten pools have 2,212 different questions in their 5,000 places,
+so the starts aren't fully separate, and the range is a bit narrower than it should be.
 
 ## The public run
 
