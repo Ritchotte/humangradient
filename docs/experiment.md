@@ -84,7 +84,8 @@ mixed in. Every round starts from the original model again, for
 
 What gets tuned is the learning rate, the number of known facts per new one, the passes, and how far the
 finished add-on gets turned down. The winner learns at least 80% of new facts and forgets the least, and 5% is
-the most it can forget. Then it's frozen.
+the most it can forget. Then it's frozen. In the end nothing passed, and the experiments start with one
+of the two closest. See the end of this page.
 
 ## The rehearsal
 
@@ -401,3 +402,8 @@ wrong.
 A higher learning rate made it worse. J and D end up in the same place, 12 of 251, so the real number for this
 kind of training is probably around 5%, somewhere from 2% to 8%. That's under half of what the same model forgets
 without it, and right on my limit, not under it.
+
+**What happens now.** My rule said the rehearsal doesn't start if nothing passes. On Dec 28, after seeing all of
+this, I changed it: both experiments start with D, and every result says it didn't pass.
+[The failure rules](../experiment/FAILURE_RULES.md) have the old rule, the new one and why. The 5% limit for
+opening the public run stays.

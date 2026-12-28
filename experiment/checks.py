@@ -134,6 +134,7 @@ def main() -> None:
     damage = check_damage(list(arms["own"].values()))
     result = {
         "brain": args.brain,
+        **files.tuning_note(args.brain),
         "asked": next(iter(arms["own"].values()))["asked"],
         "signal": signal,
         "damage": damage,

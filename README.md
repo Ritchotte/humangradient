@@ -94,7 +94,9 @@ questions asked, for the model's own picks, for random picks, and for random pic
 it gets wrong. That last one is the fair rival, because its own picks nearly always find a gap.
 
 I wrote down [what counts as failure](experiment/FAILURE_RULES.md) before running the real model. If
-its own picks teach it no better than random gaps, that's what I'll publish.
+its own picks teach it no better than random gaps, that's what I'll publish. The training settings didn't
+pass their own test, which was learning 80 of 100 new facts and forgetting at most 5% of the old ones. I'm going
+on with one of the two that came closest, and that page says what I changed and when.
 
 ## Choices and trade-offs
 

@@ -82,6 +82,13 @@ def settings_file(brain: str) -> Path:
     return RESULTS / f"settings-{brain}.json"
 
 
+def tuning_note(brain: str) -> dict[str, str]:
+    """Goes on every result made with settings that didn't pass tuning. Empty if they did."""
+    path = settings_file(brain)
+    note = json.loads(path.read_text("utf-8")).get("careful") if path.exists() else None
+    return {"careful": note} if note else {}
+
+
 def tries_file(brain: str) -> Path:
     return RESULTS / f"tune-{brain}.jsonl"
 

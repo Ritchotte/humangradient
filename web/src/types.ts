@@ -70,6 +70,8 @@ export interface SureAndWrong {
 /** What experiment/checks.py wrote down about the real model. */
 export interface Checks {
   may_open: boolean
+  /** Set when the training settings behind it didn't pass tuning. */
+  careful?: string
   signal: { quality: number; limit: number; passes: boolean }
   damage: { gained: number; lost: number; known_lost_share: number; passes: boolean }
 }

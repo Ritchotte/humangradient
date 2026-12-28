@@ -111,6 +111,12 @@ export default function Results({ snapshot, error }: PageProps) {
       </div>
 
       {snapshot.checks && !snapshot.checks.may_open && <DidNotPass checks={snapshot.checks} />}
+      {snapshot.checks?.careful && (
+        <section className="wide">
+          <h2>Before you trust these</h2>
+          <p>{snapshot.checks.careful}</p>
+        </section>
+      )}
 
       {active.length > 0 && (
         <section className="wide">

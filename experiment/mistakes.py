@@ -155,13 +155,14 @@ def blocks(pairs: list[dict[str, str]]) -> list[list[dict[str, str]]]:
 
 def run(brain: Brain, facts: dict[str, Fact], sets: dict, pairs: list, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
+    note = files.tuning_note(brain.name)
     done = files.read_jsonl(path) if path.exists() else []
     known = sets["known"]
     everyone = [id for pair in pairs for id in pair.values()]
     if not done:
         ids = everyone + known
         said = brain.answer([facts[i].reworded for i in ids])
-        add_line(path, {"group": "before", "said": dict(zip(ids, said, strict=True))})
+        add_line(path, {"group": "before", **note, "said": dict(zip(ids, said, strict=True))})
     finished = {(r["repeat"], r["block"], r["group"], r["passes"]) for r in done if "block" in r}
 
     for repeat in range(REPEATS):
@@ -191,6 +192,7 @@ def run(brain: Brain, facts: dict[str, Fact], sets: dict, pairs: list, path: Pat
                             "block": number,
                             "group": group,
                             "passes": passes,
+                            **note,
                             "said": dict(zip(ids + known, said, strict=True)),
                             "tries": tries,
                         },
@@ -281,6 +283,8 @@ def main() -> None:
         return
     if args.brain == "gemma" and not files.rewordings_file().exists():
         raise SystemExit("Get good rewordings first: python -m experiment.reword")
+    if args.brain == "gemma" and not files.settings_file("gemma").exists():
+        raise SystemExit("Freeze the training settings first: python -m experiment.tune")
     facts, sets = files.load_all_facts(args.brain), files.load_sets(args.brain)
     facts, yes = read_checked(facts)
     pairs, path = kept_pairs(args.brain, facts, yes), files.mistakes_file(args.brain)
@@ -288,7 +292,9 @@ def main() -> None:
         if len(pairs) < PAIRS_NEEDED:
             print(f"Careful: the plan needs {PAIRS_NEEDED} pairs.")
         run(load_brain(args.brain), facts, sets, pairs, path)
-    found = results(facts, sets["known"], pairs, files.read_jsonl(path))
+    found = files.tuning_note(args.brain) | results(
+        facts, sets["known"], pairs, files.read_jsonl(path)
+    )
     summary = files.RESULTS / f"mistakes-{args.brain}.json"
     summary.write_text(json.dumps(found, indent=1) + "\n", encoding="utf-8")
     print(json.dumps(found, indent=1))

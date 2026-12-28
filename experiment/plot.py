@@ -62,13 +62,16 @@ def draw(rows: list[dict], brain: str, path: Path) -> None:
     if brain == "fake":
         title = "PRETEND MODEL. " + title
     axes.set_title(title, loc="left", color=INK, fontsize=13, pad=14)
-    axes.set_xlabel(f"Questions asked. Bands are 95% ranges over {starts} starts.", color=SOFT)
+    below = f"Questions asked. Bands are 95% ranges over {starts} starts."
+    if files.tuning_note(brain):
+        below += "\nThe training settings didn't pass tuning. See FAILURE_RULES.md."
+    axes.set_xlabel(below, color=SOFT)
     axes.grid(axis="y", color="#e6e3ee", linewidth=0.8)
     axes.axhline(0, color=SOFT, linewidth=0.8)
     axes.tick_params(colors=SOFT, length=0)
     for side in axes.spines.values():
         side.set_visible(False)
-    figure.subplots_adjust(left=0.07, right=0.84, top=0.88, bottom=0.13)
+    figure.subplots_adjust(left=0.07, right=0.84, top=0.88, bottom=0.15)
     figure.savefig(path, facecolor="white")
     print(f"Drew {path}")
 

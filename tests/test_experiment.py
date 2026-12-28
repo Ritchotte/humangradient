@@ -504,3 +504,61 @@ def test_tuning_carries_on_and_checks_the_winner(
     assert path.exists() == freezes
     if freezes:
         assert "after" not in json.loads(path.read_text())["tried"][0]
+
+
+@pytest.fixture
+def frozen_closest(small, tmp_path, monkeypatch):
+    """A tuning where nothing passed: the closest forgot 2 of the half that confirms it."""
+    brain, facts, sets = small
+    monkeypatch.setattr(files, "RESULTS", tmp_path)
+    monkeypatch.setattr(files, "ADAPTERS", tmp_path / "adapters")
+    monkeypatch.setattr(files, "load_facts", lambda name: facts)
+    monkeypatch.setattr(files, "load_sets", lambda name: sets)
+    wrong = sorted(tune.halves(sets)[1])[:2]
+    closest = {
+        "settings": asdict(tune.CLOSEST[0]),
+        "lessons": 100,
+        "learned": 0.8,
+        "lost": 2,
+        "old": len(sets["forgetting"]),
+        "after": {i: "wrong" if i in wrong else facts[i].gold[0] for i in sets["forgetting"]},
+    }
+    other = closest | {"settings": asdict(Settings(learning_rate=9)), "learned": 1}
+    files.write_jsonl(files.tries_file("fake"), [other, closest])
+    monkeypatch.setattr("sys.argv", ["tune", "--closest"])
+    monkeypatch.setattr(tune, "load_brain", lambda name: pytest.fail("needs no model"))
+    tune.main()
+    return brain, facts, sets, tmp_path
+
+
+def test_the_closest_version_is_frozen_as_a_fail(frozen_closest):
+    saved = json.loads(files.settings_file("fake").read_text())
+    assert Settings(**saved["chosen"]) == tune.CLOSEST[0]
+    assert "did not pass tuning" in saved["careful"]
+    assert "80% of 100 new facts" in saved["careful"] and "forgot 2 of" in saved["careful"]
+    with pytest.raises(SystemExit, match="frozen"):
+        tune.main()
+
+
+def test_every_result_says_the_settings_failed(frozen_closest):
+    brain, facts, sets, folder = frozen_closest
+    note = files.tuning_note("fake")
+    assert note["careful"]
+    rehearsal = Rehearsal(brain, facts, sets, 0)
+    rounds, answers = folder / "start-0.jsonl", folder / "answers-0.jsonl"
+    rehearsal.play("own", 1, rounds, answers, [])
+    rehearsal.play_practice(1, rounds, answers)
+    rehearsal.check_the_original(answers)
+    wrong = [i for i in sets["pool"] if facts[i].best != facts[i].gold[0]]
+    pairs = [{"sure": wrong[0], "unsure": wrong[1]}]
+    mistakes.run(brain, facts, sets, pairs, folder / "mistakes.jsonl")
+    for path in (rounds, answers, folder / "mistakes.jsonl"):
+        rows = files.read_jsonl(path)
+        assert rows and all(r["careful"] == note["careful"] for r in rows)
+
+
+def test_settings_that_passed_need_no_note(tmp_path, monkeypatch):
+    monkeypatch.setattr(files, "RESULTS", tmp_path)
+    assert files.tuning_note("fake") == {}
+    tune.freeze(files.settings_file("fake"), {}, [])
+    assert files.tuning_note("fake") == {}

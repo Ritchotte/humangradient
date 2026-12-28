@@ -52,7 +52,7 @@ class Rehearsal:
     def __init__(self, brain: Brain, facts: dict[str, Fact], sets: dict, start: int, wrong=0.0):
         self.brain, self.facts, self.start, self.wrong = brain, facts, start, wrong
         self.pool, self.known = sets["starts"][start], sets["known"]
-        self.settings = load_settings(brain.name)
+        self.settings, self.note = load_settings(brain.name), files.tuning_note(brain.name)
         self.known_facts = [Example(facts[i].text, facts[i].best) for i in sets["replay"]]
         self.practice_with = more_facts.practice(brain.name, sets, facts, self.settings)
         self.first_said = self.ask(None)
@@ -149,12 +149,15 @@ class Rehearsal:
                 "asked": len(asked),
                 "picked": picked,
                 **self.measure(now, asked),
+                **self.note,
                 "signal": quality,
                 "seconds": round(time.monotonic() - began, 1),
             }
             # The answers go first. If it stops in between, the round runs again
             # and the later line counts.
-            add_line(answers, {"arm": arm, "round": number, "said": said, "doubt": doubt})
+            add_line(
+                answers, {"arm": arm, "round": number, **self.note, "said": said, "doubt": doubt}
+            )
             add_line(path, row)
             print(
                 f"start {self.start}, {arm}, {len(asked)} asked: {row['gaps']} were gaps, "
@@ -170,13 +173,17 @@ class Rehearsal:
     def play_practice(self, rounds: int, path: Path, answers: Path) -> None:
         asked = rounds * PER_ROUND
         said = self.ask(self.practice(asked))
-        add_line(answers, {"arm": "practice", "round": rounds, "said": said, "doubt": {}})
+        add_line(
+            answers,
+            {"arm": "practice", "round": rounds, **self.note, "said": said, "doubt": {}},
+        )
         row = {
             "arm": "practice",
             "start": self.start,
             "round": rounds,
             "asked": asked,
             "picked": [],
+            **self.note,
         }
         add_line(path, row | self.measure(self.mark(said), []))
 
@@ -184,7 +191,10 @@ class Rehearsal:
         """Ask the untrained model again at the end. Any change here is noise, not learning."""
         said = self.ask(None)
         changed = sum(said[i] != self.first_said[i] for i in said)
-        add_line(answers, {"arm": "original", "round": 0, "said": said, "changed": changed})
+        add_line(
+            answers,
+            {"arm": "original", "round": 0, **self.note, "said": said, "changed": changed},
+        )
         print(f"start {self.start}: {changed} of {len(said)} answers changed with no training")
 
 
@@ -213,7 +223,8 @@ def main() -> None:
         rows = files.read_jsonl(path) if path.exists() else []
         rehearsal = Rehearsal(brain, facts, sets, start, args.wrong)
         if not answers.exists():
-            add_line(answers, {"arm": "original", "round": 0, "said": rehearsal.first_said})
+            first = {"arm": "original", "round": 0, **rehearsal.note}
+            add_line(answers, first | {"said": rehearsal.first_said})
         for arm in args.arms:
             saved = [r for r in rows if r["arm"] == arm]
             rehearsal.play(arm, args.rounds, path, answers, saved)

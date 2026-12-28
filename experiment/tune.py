@@ -1,6 +1,7 @@
 """Pick the training settings once, on questions that are never used again.
 
     python -m experiment.tune --brain gemma
+    python -m experiment.tune --brain gemma --closest
 
 It asks every version below about 100 new facts and about 250 old ones. The winner learns
 at least 80% of the new ones, forgets at most 5% of the old ones, and out of those forgets
@@ -11,6 +12,9 @@ The best of many versions looks better than it is, because luck helped it win. S
 winner is picked on one half of the old facts and has to be under 5% on the other half
 too. If it isn't, nothing gets frozen, and the next best doesn't get a turn.
 
+Nothing passed. --closest freezes the version FAILURE_RULES.md names instead, with a note
+that it failed, and every result made with it carries that note. It needs no GPU.
+
 Every try is saved with all its answers, so after a stop the same command carries on.
 """
 
@@ -18,6 +22,7 @@ import argparse
 import json
 import random
 from dataclasses import asdict, replace
+from pathlib import Path
 
 from brain.answers import is_right
 from brain.interface import Brain, Example, Settings
@@ -65,6 +70,8 @@ LAST = [
 LAST_TURNED_DOWN = [(replace(s, strength=0.75), count) for s, count in LAST]
 EARLIER = FULL + TURNED_DOWN + SHORT + CLOSE + CLOSE_TURNED_DOWN
 VERSIONS = EARLIER + LAST + LAST_TURNED_DOWN
+# D in docs/experiment.md. FAILURE_RULES.md says why the experiments start with it anyway.
+CLOSEST = CLOSE[3]
 
 
 def try_settings(
@@ -125,16 +132,50 @@ def choose(tried: list[dict], facts: dict[str, Fact], half: set[str]) -> dict | 
     return min(good, key=lambda t: (forgotten(t, facts, half), -t["learned"]), default=None)
 
 
+def freeze(path: Path, chosen: dict, tried: list[dict], **more: str) -> None:
+    path.parent.mkdir(exist_ok=True)
+    short = [{k: v for k, v in t.items() if k not in ("before", "after")} for t in tried]
+    path.write_text(json.dumps({"chosen": chosen, **more, "tried": short}, indent=1) + "\n")
+    print(f"Froze {chosen} in {path}")
+
+
+def freeze_closest(
+    path: Path, tried: list[dict], facts: dict[str, Fact], sets: dict[str, list[str]]
+) -> None:
+    done = [(Settings(**t["settings"]), t["lessons"]) for t in tried]
+    if CLOSEST not in done:
+        raise SystemExit("The closest version hasn't been tried yet.")
+    closest = tried[done.index(CLOSEST)]
+    _, check_on = halves(sets)
+    asked = sum(id in check_on for id in closest["after"])
+    lost = round(forgotten(closest, facts, check_on) * asked)
+    note = (
+        f"The training settings did not pass tuning. They learned {closest['learned']:.0%} of "
+        f"{closest['lessons']} new facts and forgot {closest['lost']} of {closest['old']} old ones. "
+        f"On the half that confirms a winner they forgot {lost} of {asked}, and "
+        f"{int(DAMAGE_LIMIT * asked)} is the most allowed. The rule was changed after that, on "
+        "Dec 28, 2026. See experiment/FAILURE_RULES.md."
+    )
+    freeze(path, closest["settings"], tried, careful=note)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--brain", choices=["fake", "gemma"], default="fake")
     parser.add_argument("--again", action="store_true", help="replace the frozen settings")
+    parser.add_argument(
+        "--closest", action="store_true", help="freeze version D, though it didn't pass"
+    )
     args = parser.parse_args()
     path = files.settings_file(args.brain)
     if path.exists() and not args.again:
         raise SystemExit(f"{path} is frozen. Use --again only if the rehearsal hasn't started.")
 
     tries = files.tries_file(args.brain)
+    if args.closest:
+        facts, sets = files.load_all_facts(args.brain), files.load_sets(args.brain)
+        freeze_closest(path, files.read_jsonl(tries), facts, sets)
+        return
     if args.again:
         tries.unlink(missing_ok=True)
     tried = files.read_jsonl(tries) if tries.exists() else []
@@ -173,10 +214,7 @@ def main() -> None:
     if checked > DAMAGE_LIMIT:
         print(f"That's over {DAMAGE_LIMIT:.0%}, so I froze nothing.")
         return
-    path.parent.mkdir(exist_ok=True)
-    short = [{k: v for k, v in t.items() if k not in ("before", "after")} for t in tried]
-    path.write_text(json.dumps({"chosen": best["settings"], "tried": short}, indent=1) + "\n")
-    print(f"Froze {best['settings']} in {path}")
+    freeze(path, best["settings"], tried)
 
 
 if __name__ == "__main__":

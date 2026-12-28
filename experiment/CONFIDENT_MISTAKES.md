@@ -78,3 +78,16 @@ about a third of the pairs.
 - The groups aren't random. Something else about sure mistakes could be the cause. Matching covers topic
   and length, and nothing more.
 - Why it happens.
+
+## Changes
+
+**Dec 28, 2026.** Before any of it ran.
+
+- **The training settings did not pass tuning.** They learned 80 of 100 new facts and forgot 12 of 251 old ones,
+  but 8 of 127 on the half that confirms it, and 6 is the most allowed. I decided to run this anyway, after
+  seeing that. [The failure rules](FAILURE_RULES.md) have the details, and every result from here says so too.
+- With those settings the model doesn't practise known facts next to the lessons. It's held to its original
+  answers on other questions, right or wrong. Both groups get the same ones.
+- 74 pairs are left after the check, in four blocks of 18 or 19.
+
+The groups, what gets measured and how big a difference counts are all the same as before.

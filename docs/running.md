@@ -1,7 +1,8 @@
 # Running the real model, and putting it online
 
-Everything up to tune has run on the real model. No setting passed, so nothing after that has run. All
-the commands work with the pretend model.
+Everything up to tune has run on the real model. No setting passed, so I froze one of the two closest, and
+[the failure rules](../experiment/FAILURE_RULES.md) say why. Nothing after that has run yet. All the commands work
+with the pretend model.
 
 ## The real model on a Mac
 
@@ -43,6 +44,7 @@ carries on after a stop.
 | | Read the pool, list bad questions in `experiment/dropped.csv`, and split again |
 | `experiment.baseline report --brain gemma` | Is the uncertainty signal at least 0.6? If not, stop here |
 | `experiment.tune --brain gemma` | Tries four settings, and freezes one if it forgets little enough |
+| `experiment.tune --brain gemma --closest` | Freezes version D when nothing passed, with a note that it failed |
 | `experiment.rehearse --brain gemma` | 310 trainings, by far the longest step |
 | `experiment.rehearse --brain gemma --wrong 0.2 --arms own` | Its own picks again, with some wrong lessons |
 | `experiment.checks --brain gemma` | Holds the results against the failure rules |
